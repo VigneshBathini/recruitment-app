@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import api from "@/services/api";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +11,8 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { Alert } from '@/components/app-alert';
+import { reportValidationError } from '@/utils/validation';
 import { router, useLocalSearchParams } from "expo-router";
 import { createUser } from '@/services/user.service';
 import { getAccountType } from '@/services/token.service';
@@ -186,6 +187,7 @@ export default function CreateUserScreen() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -246,34 +248,35 @@ export default function CreateUserScreen() {
 
   async function handleCreateUser() {
   if (organizationId === null) {
-    Alert.alert('Select organization', 'Choose an organization before creating a user.');
+    reportValidationError('Choose an organization before creating a user.');
     return;
   }
   if (!firstName.trim()) {
-    Alert.alert('Validation', 'Please enter the first name.');
+    reportValidationError('Enter the first name.');
     return;
   }
 
   if (!email.trim()) {
-    Alert.alert('Validation', 'Please enter the email address.');
+    reportValidationError('Enter the email address.');
     return;
   }
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-    Alert.alert('Validation', 'Please enter a valid email address.');
+    reportValidationError('Enter a valid email address.');
     return;
   }
 
   if (password.length < 8) {
-    Alert.alert(
-      'Validation',
-      'Password must contain at least 8 characters.',
-    );
+    reportValidationError('Password must contain at least 8 characters.');
+    return;
+  }
+  if (password !== confirmPassword) {
+    reportValidationError('Passwords do not match. Please re-enter the temporary password.');
     return;
   }
 
   if (roleId === null) {
-    Alert.alert('Validation', 'Please select a role.');
+    reportValidationError('Select a role.');
     return;
   }
 
@@ -476,6 +479,18 @@ export default function CreateUserScreen() {
             borderColor: colors.border,
           },
         ]}
+      />
+
+      <Text style={[styles.label, { color: colors.text }]}>Confirm Temporary Password *</Text>
+      <TextInput
+        value={confirmPassword}
+        onChangeText={setConfirmPassword}
+        placeholder="Re-enter temporary password"
+        placeholderTextColor={colors.secondaryText}
+        secureTextEntry
+        autoCapitalize="none"
+        autoCorrect={false}
+        style={[styles.input, { color: colors.text, backgroundColor: colors.inputBackground, borderColor: colors.border }]}
       />
 
       {isPlatformAdmin && (

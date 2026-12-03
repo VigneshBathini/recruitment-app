@@ -5,6 +5,7 @@ import { openURL } from 'expo-linking';
 import { isAxiosError } from 'axios';
 import { chooseResume, openMyResume, uploadMyResume } from '@/services/candidate-resume.service';
 import { useTheme } from '@/hooks/use-theme';
+import { reportValidationError } from '@/utils/validation';
 import { getCandidateProfile, updateCandidateProfile, type CandidateProfile } from '@/services/candidate-auth.service';
 import { removeCandidateToken } from '@/services/candidate-session.service';
 import { getMyApplications, type CandidateApplication } from '@/services/candidate-jobs.service';
@@ -48,7 +49,7 @@ function SectionLoading({ theme }: { theme: DashboardTheme }) {
 }
 
 function SectionError({ message, retry, theme }: { message: string; retry: () => void; theme: DashboardTheme }) {
-  return <View style={styles.sectionState}><Text style={styles.error}>{message}</Text><Pressable accessibilityRole="button" onPress={retry} style={[styles.outlineButton, { borderColor: theme.border, alignSelf: 'flex-start' }]}><Text style={{ color: theme.primary, fontWeight: '700' }}>Retry this section</Text></Pressable></View>;
+  return <View style={styles.sectionState}><Text style={[styles.error, { color: theme.danger }]}>{message}</Text><Pressable accessibilityRole="button" onPress={retry} style={[styles.outlineButton, { borderColor: theme.border, alignSelf: 'flex-start' }]}><Text style={{ color: theme.primary, fontWeight: '700' }}>Retry this section</Text></Pressable></View>;
 }
 
 export default function CandidateDashboardScreen() {
@@ -117,7 +118,7 @@ export default function CandidateDashboardScreen() {
   }, []);
 
   async function saveProfile() {
-    if (!firstName.trim()) { setProfileError(true); setProfileMessage('First name is required.'); return; }
+    if (!firstName.trim()) { setProfileError(true); setProfileMessage('First name is required.'); reportValidationError('Enter your first name before saving your profile.'); return; }
     setProfileSaving(true); setProfileMessage(''); setProfileError(false);
     try {
       const updated = await updateCandidateProfile({ first_name: firstName.trim(), last_name: lastName.trim() || null, phone: phone.trim() || null });
@@ -184,7 +185,7 @@ export default function CandidateDashboardScreen() {
 
         <>
           {sectionLoading.profile && !profile ? <View style={styles.state}><ActivityIndicator color={theme.primary} /><Text style={{ color: theme.textSecondary }}>Loading profile…</Text></View> : null}
-          {sectionErrors.profile ? <View style={[styles.stateCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}><Text style={styles.error}>{sectionErrors.profile}</Text><Pressable accessibilityRole="button" onPress={() => retrySection('profile')} style={[styles.actionButton, { backgroundColor: theme.primary }]}><Text style={[styles.actionText, { color: theme.primaryText }]}>Retry profile</Text></Pressable></View> : null}
+          {sectionErrors.profile ? <View style={[styles.stateCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}><Text style={[styles.error, { color: theme.danger }]}>{sectionErrors.profile}</Text><Pressable accessibilityRole="button" onPress={() => retrySection('profile')} style={[styles.actionButton, { backgroundColor: theme.primary }]}><Text style={[styles.actionText, { color: theme.primaryText }]}>Retry profile</Text></Pressable></View> : null}
           {profile ? <View style={[styles.profileCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
               <View style={styles.cardHeading}><Text style={[styles.welcome, { color: theme.text }]}>{profileEditing ? 'Edit your profile' : `Welcome, ${profile.first_name}`}</Text><Pressable accessibilityRole="button" onPress={() => { setProfileEditing((value) => !value); setProfileMessage(''); setProfileError(false); }} style={[styles.outlineButton, { borderColor: theme.border }]}><Text style={{ color: theme.text }}>{profileEditing ? 'Cancel' : 'Edit profile'}</Text></Pressable></View>
               <Text style={[styles.detail, { color: theme.textSecondary }]}>{profile.email}</Text>
@@ -326,7 +327,7 @@ const styles = StyleSheet.create({
   outlineButton: { minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
   state: { minHeight: 240, alignItems: 'center', justifyContent: 'center', gap: 12 },
   stateCard: { borderWidth: 1, borderRadius: 17, padding: 20, gap: 12 },
-  error: { color: '#B42318', fontSize: 14, lineHeight: 21 },
+  error: { fontSize: 14, lineHeight: 21 },
   profileCard: { borderWidth: 1, borderRadius: 20, padding: 22, gap: 9 },
   profileForm: { gap: 10, marginVertical: 5 },
   input: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10 },

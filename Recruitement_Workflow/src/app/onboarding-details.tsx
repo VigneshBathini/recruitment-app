@@ -5,6 +5,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 import { useTheme } from '@/hooks/use-theme';
+import { firstValidationError, reportValidationError } from '@/utils/validation';
 import { getToken } from '@/services/token.service';
 import { completeOnboarding, createOnboardingTask, getOnboardingDocumentFile, getOnboardingHistory, getOnboardingRecord, reviewOnboardingDocument, updateOnboarding, updateOnboardingTask, type OnboardingRecord, type OnboardingTask, type OnboardingStatus, type WorkflowHistoryItem } from '@/services/onboarding-management.service';
 import { getCurrentOrganizationUser } from '@/services/auth.service';
@@ -54,13 +55,19 @@ export default function OnboardingDetailsScreen() {
   async function addTask() {
     const candidateId = candidateAssignee.trim() ? Number(candidateAssignee) : undefined;
     const userId = employeeAssignee.trim() ? Number(employeeAssignee) : undefined;
-    if (!taskTitle.trim() || Boolean(candidateId) === Boolean(userId)) { setError('Enter a title and assign to exactly one candidate or employee.'); return; }
+    const validationError = firstValidationError(
+      !taskTitle.trim() && 'Enter a task title.',
+      (Boolean(candidateId) === Boolean(userId)) && 'Assign the task to exactly one candidate or employee.',
+      (candidateId !== undefined && (!Number.isSafeInteger(candidateId) || candidateId <= 0)) && 'Enter a valid candidate ID.',
+      (userId !== undefined && (!Number.isSafeInteger(userId) || userId <= 0)) && 'Enter a valid employee ID.',
+    );
+    if (validationError) { reportValidationError(validationError); return; }
     await run(async () => { await createOnboardingTask(id, { title: taskTitle.trim(), description: taskDescription.trim() || undefined, assigned_to_candidate_id: candidateId, assigned_to_user_id: userId, due_date: taskDueDate.trim() || undefined }); setTaskTitle(''); setTaskDescription(''); setCandidateAssignee(''); setEmployeeAssignee(''); setTaskDueDate(''); });
   }
   async function updateTask(task: OnboardingTask, status: OnboardingTask['status']) { await run(() => updateOnboardingTask(task.id, { status, comments: taskComments[task.id]?.trim() ?? task.comments })); }
   async function reviewDoc(documentId: number, status: 'VERIFIED' | 'REJECTED') {
     const reason = reviewReasons[documentId]?.trim();
-    if (status === 'REJECTED' && !reason) { setError('A rejection reason is required.'); return; }
+    if (status === 'REJECTED' && !reason) { reportValidationError('A rejection reason is required.'); return; }
     await run(() => reviewOnboardingDocument(documentId, { review_status: status, rejection_reason: status === 'REJECTED' ? reason : undefined }));
   }
   async function openDocument(documentId: number, fileName: string) {

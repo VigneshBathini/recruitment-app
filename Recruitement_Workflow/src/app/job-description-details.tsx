@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { Alert } from '@/components/app-alert';
 import { Picker } from '@react-native-picker/picker';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import axios from 'axios';
@@ -8,6 +9,7 @@ import { ThemedView } from '@/components/themed-view';
 import { JobButton, JobPageHeader, JobState, JobStatusBadge, jobCardStyle } from '@/components/job-management-ui';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { reportValidationError } from '@/utils/validation';
 import { getCurrentOrganizationUser } from '@/services/auth.service';
 import { approveJobDescription, getJobDescription, getJobDescriptionApprovalHistory, getJobDescriptionWorkflows, publishJobDescription, rejectJobDescription, submitJobDescription, updateJobDescription, type ApprovalRequest, type JobDescription, type JobWorkflow } from '@/services/job-descriptions.service';
 
@@ -47,13 +49,17 @@ export default function JobDescriptionDetailsScreen() {
     catch (problem) { setActionError(errorMessage(problem)); }
     finally { setSaving(false); }
   };
-  const save = () => doAction(async () => { const result = await updateJobDescription(jobId, { title: title.trim(), jd_content: content.trim() }); setJob(result); }, 'The JD draft has been saved.');
+  const save = () => {
+    const validationError = !title.trim() ? 'Enter a job title.' : !content.trim() ? 'Enter the job description content.' : null;
+    if (validationError) { reportValidationError(validationError); return; }
+    void doAction(async () => { const result = await updateJobDescription(jobId, { title: title.trim(), jd_content: content.trim() }); setJob(result); }, 'The JD draft has been saved.');
+  };
   const submit = () => {
-    if (!selectedWorkflow) { setActionError('Choose an active approval workflow before submitting.'); return; }
+    if (!selectedWorkflow) { reportValidationError('Choose an active approval workflow before submitting.'); return; }
     void doAction(() => submitJobDescription(jobId, Number(selectedWorkflow)), 'The JD was sent for approval.');
   };
   const approve = () => { if (activeRequest) void doAction(() => approveJobDescription(jobId, activeRequest.current_step, comments.trim() || undefined), 'Your approval decision was recorded.'); };
-  const reject = () => { if (!activeRequest) return; if (!comments.trim()) { setActionError('Add a comment explaining why this JD is being rejected.'); return; } void doAction(() => rejectJobDescription(jobId, activeRequest.current_step, comments.trim()), 'The JD was returned to the recruiter with your comments.'); };
+  const reject = () => { if (!activeRequest) return; if (!comments.trim()) { reportValidationError('Add a comment explaining why this JD is being rejected.'); return; } void doAction(() => rejectJobDescription(jobId, activeRequest.current_step, comments.trim()), 'The JD was returned to the recruiter with your comments.'); };
   const publish = () => void doAction(() => publishJobDescription(jobId), 'The approved JD has been published.');
   const wide = width >= 760;
 
@@ -75,9 +81,9 @@ export default function JobDescriptionDetailsScreen() {
             <ThemedText style={styles.fieldLabel}>Job title</ThemedText><TextInput accessibilityLabel="Job title" value={title} onChangeText={setTitle} placeholder="Job title" placeholderTextColor={theme.textSecondary} style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]} />
             <ThemedText style={styles.fieldLabel}>Description</ThemedText><TextInput accessibilityLabel="Job description content" value={content} onChangeText={setContent} multiline textAlignVertical="top" placeholder="Describe the role, responsibilities, and qualifications…" placeholderTextColor={theme.textSecondary} style={[styles.input, styles.textarea, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]} />
             <ThemedText style={[styles.fieldHint, { color: theme.textSecondary }]}>Use clear responsibilities and qualifications. This content is shown to candidates after publishing.</ThemedText>
-            <View style={styles.actions}><JobButton label={saving ? 'Saving…' : 'Save draft'} disabled={saving || !title.trim() || !content.trim()} onPress={save} />
+            <View style={styles.actions}><JobButton label={saving ? 'Saving…' : 'Save draft'} disabled={saving} onPress={save} />
               {workflows.length ? <View style={{ flex: 1, minWidth: 180 }}><ThemedText style={styles.fieldLabel}>Approval workflow</ThemedText><View style={[styles.pickerWrap, { borderColor: theme.border, backgroundColor: theme.background }]}><Picker selectedValue={selectedWorkflow} onValueChange={(value) => setSelectedWorkflow(String(value))} style={{ color: theme.text }}><Picker.Item label="Select workflow" value="" />{workflows.map((workflow) => <Picker.Item key={workflow.id} label={workflow.name} value={String(workflow.id)} />)}</Picker></View></View> : null}
-              <JobButton label={saving ? 'Submitting…' : 'Submit for approval'} disabled={saving || !title.trim() || !content.trim() || !workflows.length} onPress={submit} />
+              <JobButton label={saving ? 'Submitting…' : 'Submit for approval'} disabled={saving || !workflows.length} onPress={submit} />
             </View>
             {!workflows.length ? <ThemedText style={{ color: theme.textSecondary }}>No active JD approval workflow is available. Ask an organization administrator to configure one.</ThemedText> : null}
           </> : <ThemedText style={[styles.body, { color: theme.textSecondary }]}>{job.jd_content?.trim() || 'No JD content has been added yet.'}</ThemedText>}
@@ -91,7 +97,7 @@ export default function JobDescriptionDetailsScreen() {
             {(request.actions ?? []).map((action) => <View key={action.id} style={styles.actionRow}><View style={[styles.dot, { backgroundColor: action.action === 'REJECTED' ? theme.danger : theme.success }]} /><View style={{ flex: 1, gap: 3 }}><ThemedText style={{ fontWeight: '700' }}>Step {action.step_order} · {action.action.replace(/_/g, ' ')}</ThemedText><ThemedText style={{ color: theme.textSecondary, fontSize: 12 }}>{action.approver_name ?? 'Approver'}{action.action_at ? ` · ${new Date(action.action_at).toLocaleString()}` : ''}</ThemedText>{action.comments ? <ThemedText style={{ color: theme.text, lineHeight: 19 }}>{action.comments}</ThemedText> : null}</View></View>)}
           </View>) : <ThemedText style={{ color: theme.textSecondary }}>{permissions.includes('job.view') || permissions.includes('job.approve') ? 'No approval request has been created yet.' : 'Approval history requires job viewing permission.'}</ThemedText>}
           {latestRequest?.status === 'APPROVED' && job.status === 'APPROVED' && permissions.includes('job.publish') ? <View style={styles.approvalAction}><ThemedText style={{ color: theme.success, fontWeight: '700' }}>All approval steps are complete.</ThemedText><JobButton label={saving ? 'Publishing…' : 'Publish job description'} disabled={saving} onPress={publish} /></View> : null}
-          {canApprove ? <View style={styles.approvalAction}><ThemedText style={{ color: theme.textSecondary }}>Review the JD, then approve this step or return it with comments.</ThemedText><ThemedText style={styles.fieldLabel}>Comments</ThemedText><TextInput accessibilityLabel="Approval comments" value={comments} onChangeText={setComments} multiline textAlignVertical="top" placeholder="Add review notes or rejection reason" placeholderTextColor={theme.textSecondary} style={[styles.input, styles.commentInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]} /><View style={styles.actions}><JobButton label={saving ? 'Saving…' : 'Approve step'} disabled={saving} onPress={approve} /><JobButton label={saving ? 'Saving…' : 'Reject with comments'} variant="danger" disabled={saving || !comments.trim()} onPress={reject} /></View></View> : null}
+          {canApprove ? <View style={styles.approvalAction}><ThemedText style={{ color: theme.textSecondary }}>Review the JD, then approve this step or return it with comments.</ThemedText><ThemedText style={styles.fieldLabel}>Comments</ThemedText><TextInput accessibilityLabel="Approval comments" value={comments} onChangeText={setComments} multiline textAlignVertical="top" placeholder="Add review notes or rejection reason" placeholderTextColor={theme.textSecondary} style={[styles.input, styles.commentInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]} /><View style={styles.actions}><JobButton label={saving ? 'Saving…' : 'Approve step'} disabled={saving} onPress={approve} /><JobButton label={saving ? 'Saving…' : 'Reject with comments'} variant="danger" disabled={saving} onPress={reject} /></View></View> : null}
           {actionError ? <ThemedText style={{ color: theme.danger }}>{actionError}</ThemedText> : null}
         </View>
       </View>

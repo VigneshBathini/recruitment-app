@@ -14,6 +14,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { reportValidationError } from '@/utils/validation';
 import {
   createOrganizationSchema,
   organizationSchema,
@@ -45,6 +46,7 @@ export default function HomeScreen() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string }>();
   const [submitting, setSubmitting] = useState(false);
+  const [adminPasswordConfirmation, setAdminPasswordConfirmation] = useState('');
   const submittingRef = useRef(false);
 
   function updateField(field: FormField, value: string) {
@@ -55,6 +57,11 @@ export default function HomeScreen() {
 
   async function handleSubmit() {
     if (submittingRef.current) {
+      return;
+    }
+
+    if (!isEditing && values.admin_password !== adminPasswordConfirmation) {
+      reportValidationError('Passwords do not match. Please re-enter the initial admin password.');
       return;
     }
 
@@ -92,6 +99,7 @@ export default function HomeScreen() {
       }
       setErrors(fieldErrors);
       setFeedback({ type: 'error', message: 'Please check the highlighted fields.' });
+      reportValidationError(Object.values(fieldErrors)[0] ?? 'Please check the highlighted fields.');
       return;
     }
 
@@ -170,6 +178,7 @@ export default function HomeScreen() {
               <FormInput label="Admin last name" value={values.admin_last_name} onChangeText={(value) => updateField('admin_last_name', value)} error={errors.admin_last_name} placeholder="Last name" autoCapitalize="words" editable={!submitting} />
               <FormInput label="Admin email *" value={values.admin_email} onChangeText={(value) => updateField('admin_email', value)} error={errors.admin_email} placeholder="admin@example.com" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" editable={!submitting} />
               <FormInput label="Temporary password *" value={values.admin_password} onChangeText={(value) => updateField('admin_password', value)} error={errors.admin_password} placeholder="At least 8 characters" autoCapitalize="none" autoCorrect={false} secureTextEntry editable={!submitting} />
+              <FormInput label="Confirm temporary password *" value={adminPasswordConfirmation} onChangeText={setAdminPasswordConfirmation} placeholder="Re-enter password" autoCapitalize="none" autoCorrect={false} secureTextEntry editable={!submitting} />
             </>}
             <FormInput
               label="Unique slug"

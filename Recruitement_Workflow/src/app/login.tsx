@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,6 +12,8 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Alert } from '@/components/app-alert';
+import { reportValidationError } from '@/utils/validation';
 import { router } from 'expo-router';
 import { isAxiosError } from 'axios';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -45,10 +46,7 @@ export default function LoginScreen() {
 
   async function handleLogin() {
    if (!email.trim() || !password) {
-  Alert.alert(
-    'Validation',
-    'Please enter your email and password.',
-  );
+  reportValidationError('Enter your email and password to continue.');
   return;
 }
 

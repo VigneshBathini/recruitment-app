@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { Alert } from '@/components/app-alert';
 import { Picker } from '@react-native-picker/picker';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import axios from 'axios';
@@ -8,6 +9,7 @@ import { ThemedView } from '@/components/themed-view';
 import { JobButton, JobPageHeader, JobState, JobStatusBadge, jobCardStyle } from '@/components/job-management-ui';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { firstValidationError, isValidDateOnly, reportValidationError } from '@/utils/validation';
 import { getCurrentOrganizationUser } from '@/services/auth.service';
 import type { ManagedApplication } from '@/services/application-management.service';
 import { createManagementOffer, decideOfferApproval, getManagementOffer, getOfferApplication, getOfferWorkflows, issueManagementOffer, submitManagementOffer, updateManagementOffer, type ManagementOffer, type OfferApprovalRequest, type OfferTermsInput, type OfferWorkflow } from '@/services/management-offers.service';
@@ -55,15 +57,33 @@ export default function OfferDetailsScreen() {
   const canApprove = permissions.includes('offer.approve') && offer?.status === 'PENDING_APPROVAL' && !!activeRequest;
   const setField = (key: keyof Form, value: string) => setForm((current) => ({ ...current, [key]: value }));
   const doAction = async (action: () => Promise<unknown>, message: string) => { setSaving(true); setActionError(''); try { await action(); setComments(''); await load(); Alert.alert('Updated', message); } catch (problem) { setActionError(errorMessage(problem)); } finally { setSaving(false); } };
-  const validForm = !!form.annual_ctc.trim() && !!form.currency.trim() && !!form.employment_type.trim() && !!form.start_date.trim();
-  const save = () => doAction(async () => {
+  const validateTerms = () => firstValidationError(
+    !form.annual_ctc.trim() && 'Enter the annual compensation amount.',
+    (!!form.annual_ctc.trim() && (!Number.isFinite(Number(form.annual_ctc)) || Number(form.annual_ctc) <= 0)) && 'Enter a compensation amount greater than zero.',
+    !form.currency.trim() && 'Enter a currency code.',
+    (!!form.currency.trim() && !/^[A-Za-z]{3}$/.test(form.currency.trim())) && 'Enter a three-letter currency code, such as USD.',
+    !form.employment_type.trim() && 'Enter the employment type.',
+    !form.start_date.trim() && 'Enter the offer start date.',
+    (!!form.start_date.trim() && !isValidDateOnly(form.start_date.trim())) && 'Enter a valid start date in YYYY-MM-DD format.',
+    (!!form.expiry_date.trim() && !isValidDateOnly(form.expiry_date.trim())) && 'Enter a valid expiry date in YYYY-MM-DD format.',
+    (!!form.expiry_date.trim() && isValidDateOnly(form.expiry_date.trim()) && isValidDateOnly(form.start_date.trim()) && form.expiry_date <= form.start_date) && 'The expiry date must be later than the start date.',
+  );
+  const save = () => {
+    const validationError = validateTerms();
+    if (validationError) { reportValidationError(validationError); return; }
+    void doAction(async () => {
     const input = terms(form);
     if (offer) { await updateManagementOffer(offer.id, input); }
     else { const created = await createManagementOffer({ ...input, application_id: applicationId }); router.replace({ pathname: '/offer-details', params: { offerId: String(created.id) } } as never); }
-  }, offer ? 'Offer draft saved.' : 'Offer draft created.');
-  const submit = () => { if (!selectedWorkflow) { setActionError('Select an active offer approval workflow.'); return; } if (offer) void doAction(() => submitManagementOffer(offer.id, Number(selectedWorkflow)), 'Offer submitted for approval.'); else void doAction(async () => { const created = await createManagementOffer({ ...terms(form), application_id: applicationId }); await submitManagementOffer(created.id, Number(selectedWorkflow)); router.replace({ pathname: '/offer-details', params: { offerId: String(created.id) } } as never); }, 'Offer submitted for approval.'); };
+    }, offer ? 'Offer draft saved.' : 'Offer draft created.');
+  };
+  const submit = () => {
+    const validationError = firstValidationError(validateTerms(), !selectedWorkflow && 'Select an active offer approval workflow.');
+    if (validationError) { reportValidationError(validationError); return; }
+    if (offer) void doAction(() => submitManagementOffer(offer.id, Number(selectedWorkflow)), 'Offer submitted for approval.'); else void doAction(async () => { const created = await createManagementOffer({ ...terms(form), application_id: applicationId }); await submitManagementOffer(created.id, Number(selectedWorkflow)); router.replace({ pathname: '/offer-details', params: { offerId: String(created.id) } } as never); }, 'Offer submitted for approval.');
+  };
   const approve = () => { if (activeRequest) void doAction(() => decideOfferApproval(activeRequest.id, 'approve', activeRequest.current_step, comments.trim() || undefined), 'Approval decision recorded.'); };
-  const reject = () => { if (!activeRequest) return; if (!comments.trim()) { setActionError('Add comments explaining why the offer is being rejected.'); return; } void doAction(() => decideOfferApproval(activeRequest.id, 'reject', activeRequest.current_step, comments.trim()), 'Offer rejected with comments.'); };
+  const reject = () => { if (!activeRequest) return; if (!comments.trim()) { reportValidationError('Add comments explaining why the offer is being rejected.'); return; } void doAction(() => decideOfferApproval(activeRequest.id, 'reject', activeRequest.current_step, comments.trim()), 'Offer rejected with comments.'); };
   const issue = () => { if (offer) void doAction(() => issueManagementOffer(offer.id), 'The offer has been issued to the candidate.'); };
   const wide = width >= 760; const candidate = offer?.candidate ?? (application ? { first_name: application.first_name, last_name: application.last_name, email: application.email } : null); const jobTitle = offer?.job?.title ?? offer?.job_title ?? application?.job_title;
   return <ThemedView style={styles.screen}><ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"><View style={styles.page}>
@@ -82,9 +102,9 @@ export default function OfferDetailsScreen() {
             <View style={styles.row}><View style={styles.flexInput}><ThemedText style={styles.fieldLabel}>Start date</ThemedText><TextInput accessibilityLabel="Start date in YYYY-MM-DD format" value={form.start_date} onChangeText={(value) => setField('start_date', value)} placeholder="YYYY-MM-DD" placeholderTextColor={theme.textSecondary} style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]} /></View><View style={styles.flexInput}><ThemedText style={styles.fieldLabel}>Expiry date (optional)</ThemedText><TextInput accessibilityLabel="Expiry date in YYYY-MM-DD format" value={form.expiry_date} onChangeText={(value) => setField('expiry_date', value)} placeholder="YYYY-MM-DD" placeholderTextColor={theme.textSecondary} style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]} /></View></View>
             <ThemedText style={styles.fieldLabel}>Offer letter URL (optional)</ThemedText><TextInput accessibilityLabel="Offer letter URL" autoCapitalize="none" keyboardType="url" value={form.offer_letter_url} onChangeText={(value) => setField('offer_letter_url', value)} placeholder="https://…" placeholderTextColor={theme.textSecondary} style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]} />
             <ThemedText style={[styles.hint, { color: theme.textSecondary }]}>Enter dates as YYYY-MM-DD. The expiry date must be later than the start date.</ThemedText>
-            <View style={styles.actions}><JobButton label={saving ? 'Saving…' : 'Save draft'} disabled={saving || !validForm} onPress={save} />
+            <View style={styles.actions}><JobButton label={saving ? 'Saving…' : 'Save draft'} disabled={saving} onPress={save} />
               {workflows.length ? <View style={styles.workflow}><ThemedText style={styles.fieldLabel}>Approval workflow</ThemedText><View style={[styles.pickerWrap, { borderColor: theme.border, backgroundColor: theme.background }]}><Picker selectedValue={selectedWorkflow} onValueChange={(value) => setSelectedWorkflow(String(value))} style={{ color: theme.text }}><Picker.Item label="Select workflow" value="" />{workflows.map((workflow) => <Picker.Item key={workflow.id} label={workflow.name} value={String(workflow.id)} />)}</Picker></View></View> : null}
-              <JobButton label={saving ? 'Submitting…' : 'Submit for approval'} disabled={saving || !validForm || !workflows.length} onPress={submit} />
+              <JobButton label={saving ? 'Submitting…' : 'Submit for approval'} disabled={saving || !workflows.length} onPress={submit} />
             </View>
             {!workflows.length ? <ThemedText style={{ color: theme.textSecondary }}>No active offer approval workflow is available.</ThemedText> : null}
           </> : <View style={styles.readOnly}><Detail label="Annual compensation" value={`${offer?.currency ?? ''} ${Number(offer?.annual_ctc ?? 0).toLocaleString()}`} /><Detail label="Employment type" value={offer?.employment_type} /><Detail label="Work location" value={offer?.work_location} /><Detail label="Start date" value={offer?.start_date ? new Date(`${asDate(offer.start_date)}T00:00:00`).toLocaleDateString() : undefined} /><Detail label="Expiry" value={offer?.expiry_date ? new Date(`${asDate(offer.expiry_date)}T00:00:00`).toLocaleDateString() : 'No expiry date'} />{offer?.offer_letter_url ? <Detail label="Offer letter" value={offer.offer_letter_url} /> : null}
@@ -99,7 +119,7 @@ export default function OfferDetailsScreen() {
             {request.status === 'PENDING' ? <ThemedText style={{ color: theme.primary, fontWeight: '700' }}>Awaiting approval step {request.current_step}</ThemedText> : null}
             {(request.actions ?? []).map((action) => <View key={action.id} style={styles.actionRow}><View style={[styles.dot, { backgroundColor: action.action === 'REJECTED' ? theme.danger : theme.success }]} /><View style={{ flex: 1, gap: 3 }}><ThemedText style={{ fontWeight: '700' }}>Step {action.step_order} · {action.action}</ThemedText><ThemedText style={{ color: theme.textSecondary, fontSize: 12 }}>{action.approver_name ?? 'Approver'}{action.action_at ? ` · ${new Date(action.action_at).toLocaleString()}` : ''}</ThemedText>{action.comments ? <ThemedText style={{ lineHeight: 19 }}>{action.comments}</ThemedText> : null}</View></View>)}
           </View>) : <ThemedText style={{ color: theme.textSecondary }}>No approval request has been created yet.</ThemedText>}
-          {canApprove ? <View style={styles.approval}><ThemedText style={{ color: theme.textSecondary }}>Review offer terms and record a decision for the current workflow step.</ThemedText><ThemedText style={styles.fieldLabel}>Comments</ThemedText><TextInput accessibilityLabel="Offer approval comments" value={comments} onChangeText={setComments} multiline textAlignVertical="top" placeholder="Add notes or explain the rejection" placeholderTextColor={theme.textSecondary} style={[styles.input, styles.commentInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]} /><View style={styles.actions}><JobButton label={saving ? 'Saving…' : 'Approve step'} disabled={saving} onPress={approve} /><JobButton label="Reject with comments" variant="danger" disabled={saving || !comments.trim()} onPress={reject} /></View></View> : null}
+          {canApprove ? <View style={styles.approval}><ThemedText style={{ color: theme.textSecondary }}>Review offer terms and record a decision for the current workflow step.</ThemedText><ThemedText style={styles.fieldLabel}>Comments</ThemedText><TextInput accessibilityLabel="Offer approval comments" value={comments} onChangeText={setComments} multiline textAlignVertical="top" placeholder="Add notes or explain the rejection" placeholderTextColor={theme.textSecondary} style={[styles.input, styles.commentInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]} /><View style={styles.actions}><JobButton label={saving ? 'Saving…' : 'Approve step'} disabled={saving} onPress={approve} /><JobButton label="Reject with comments" variant="danger" disabled={saving} onPress={reject} /></View></View> : null}
           {actionError ? <ThemedText style={{ color: theme.danger }}>{actionError}</ThemedText> : null}
         </View>
       </View>

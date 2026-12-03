@@ -22,6 +22,7 @@ export const Colors = {
     successBackground: '#E9F8EF',
     danger: '#B42318',
     dangerBackground: '#FEE4E2',
+    dangerText: '#FFFFFF',
   },
   dark: {
     text: '#F3F5FC',
@@ -37,6 +38,7 @@ export const Colors = {
     successBackground: '#19392D',
     danger: '#FDA29B',
     dangerBackground: '#442624',
+    dangerText: '#10131D',
   },
 } as const;
 

@@ -69,7 +69,7 @@ export default function CandidateJobDetailsScreen() {
         </Pressable>
         {loading ? <View style={styles.state}><ActivityIndicator size="large" color={theme.primary} /><Text style={{ color: theme.textSecondary }}>Loading job details…</Text></View> : errorMessage ? (
           <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-            <Text style={styles.error}>{errorMessage}</Text>
+            <Text style={[styles.error, { color: theme.danger }]}>{errorMessage}</Text>
             <Pressable accessibilityRole="button" onPress={() => void loadJob()} style={[styles.button, { backgroundColor: theme.primary }]}>
               <Text style={[styles.buttonText, { color: theme.primaryText }]}>Try again</Text>
             </Pressable>
@@ -81,7 +81,7 @@ export default function CandidateJobDetailsScreen() {
             <Text style={[styles.date, { color: theme.textSecondary }]}>{formatPublishedDate(job.published_at)}</Text>
             <View style={[styles.divider, { backgroundColor: theme.border }]} />
             <Text style={[styles.description, { color: theme.text }]}>{job.jd_content}</Text>
-            {applicationMessage ? <Text accessibilityRole="alert" style={alreadyApplied ? [styles.success, { color: theme.primary }] : styles.error}>{applicationMessage}</Text> : null}
+            {applicationMessage ? <Text accessibilityRole="alert" style={alreadyApplied ? [styles.success, { color: theme.primary }] : [styles.error, { color: theme.danger }]}>{applicationMessage}</Text> : null}
             <Pressable
               accessibilityRole="button"
               onPress={() => void apply()}
@@ -112,6 +112,6 @@ const styles = StyleSheet.create({
   button: { minHeight: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, marginTop: 5 },
   buttonText: { fontSize: 15, fontWeight: '700' },
   disabled: { opacity: 0.7 },
-  error: { color: '#B42318', fontSize: 14, lineHeight: 21 },
+  error: { fontSize: 14, lineHeight: 21 },
   success: { fontSize: 14, lineHeight: 21, fontWeight: '600' },
 });

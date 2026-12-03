@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import axios from 'axios';
 import { router } from 'expo-router';
-import { Alert } from 'react-native';
+import { Alert } from '@/components/app-alert';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';

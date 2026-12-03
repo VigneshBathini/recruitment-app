@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,6 +10,8 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Alert } from '@/components/app-alert';
+import { reportValidationError } from '@/utils/validation';
 import { router, useLocalSearchParams } from 'expo-router';
 import axios from 'axios';
 
@@ -302,25 +303,22 @@ export default function EditUserScreen() {
     if (!user) return;
 
     if (!firstName.trim()) {
-      Alert.alert('Validation', 'Enter the first name.');
+      reportValidationError('Enter the first name.');
       return;
     }
 
     if (!email.trim()) {
-      Alert.alert('Validation', 'Enter the email address.');
+      reportValidationError('Enter the email address.');
       return;
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      Alert.alert(
-        'Validation',
-        'Enter a valid email address.',
-      );
+      reportValidationError('Enter a valid email address.');
       return;
     }
 
     if (roleId === null) {
-      Alert.alert('Validation', 'Please select a role.');
+      reportValidationError('Select a role.');
       return;
     }
 

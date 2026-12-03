@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { isAxiosError } from 'axios';
 import { router, useFocusEffect } from 'expo-router';
 import { useTheme } from '@/hooks/use-theme';
+import { reportValidationError } from '@/utils/validation';
 import { getOnboardingDashboard, getOnboardingRecords, initiateOnboarding, type OnboardingDashboard, type OnboardingRecord } from '@/services/onboarding-management.service';
 
 const statuses = ['', 'INITIATED', 'IN_PROGRESS', 'READY_TO_JOIN', 'COMPLETED', 'CANCELLED'];
@@ -32,7 +33,7 @@ export default function OnboardingScreen() {
 
   async function initiate() {
     const id = Number(offerId);
-    if (!Number.isSafeInteger(id) || id <= 0) { setError('Enter a valid accepted offer ID.'); return; }
+    if (!Number.isSafeInteger(id) || id <= 0) { reportValidationError('Enter a valid accepted offer ID.'); return; }
     setBusy(true); setError('');
     try { const created = await initiateOnboarding({ offer_id: id, ...(joinDate.trim() ? { target_join_date: joinDate.trim() } : {}) }); setOfferId(''); setJoinDate(''); await load(true); router.push({ pathname: '/onboarding-details', params: { onboardingId: String(created.id) } }); }
     catch (problem) { setError((isAxiosError(problem) ? problem.response?.data?.message : null) ?? 'Unable to initiate onboarding.'); }

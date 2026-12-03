@@ -42,7 +42,7 @@ export async function listApplications({ organizationId, search, status, stage, 
   }
   const where = filters.join(" AND ");
   const [rows] = await pool.execute(
-    `SELECT a.id, a.job_id, j.title AS job_title, a.candidate_id,
+    `SELECT a.id, a.job_id, j.title AS job_title, j.jd_content, a.resume_url, a.candidate_id,
        c.first_name, c.last_name, c.email, a.status, a.current_stage,
        a.applied_at, a.updated_at
      FROM applications a
@@ -69,7 +69,7 @@ export async function getApplicationDetails(applicationId, organizationId) {
        a.current_stage, a.decision, a.decision_by, a.decision_at, a.decision_comments, a.applied_at, a.updated_at,
        CONCAT_WS(' ', decision_user.first_name, decision_user.last_name) AS decision_by_name,
        c.first_name, c.last_name, c.email, c.phone,
-       (a.resume_url IS NOT NULL) AS has_resume_snapshot,
+       a.resume_url AS resume_key, (a.resume_url IS NOT NULL) AS has_resume_snapshot,
        c.created_at AS candidate_created_at,
        j.title AS job_title, j.jd_content, j.status AS job_status
      FROM applications a

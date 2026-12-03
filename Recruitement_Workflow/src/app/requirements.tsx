@@ -19,6 +19,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { reportValidationError } from '@/utils/validation';
 import { createRequirementSchema } from '@/schemas/requirement';
 import { getCurrentOrganizationUser } from '@/services/auth.service';
 import { getDepartments, type Department } from '@/services/departments';
@@ -180,6 +181,7 @@ export default function RequirementsScreen() {
     if (!dialog || working) return;
     if (dialog.kind === 'reject' && !rejectionReason.trim()) {
       setReasonError('A rejection reason is required.');
+      reportValidationError('Add a rejection reason before rejecting this requirement.');
       return;
     }
 
@@ -219,7 +221,9 @@ export default function RequirementsScreen() {
       description: editValues.description.trim() || null,
     });
     if (!validation.success) {
-      setEditError(validation.error.issues[0]?.message ?? 'Please check the requirement details.');
+      const message = validation.error.issues[0]?.message ?? 'Please check the requirement details.';
+      setEditError(message);
+      reportValidationError(message);
       return;
     }
 

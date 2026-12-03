@@ -130,10 +130,10 @@ export function RoleDashboard({ role }: { role: 'Recruiter' | 'Hiring Manager' |
             <View><ThemedText style={styles.brand}>Recruitment</ThemedText><ThemedText style={[styles.caption, { color: theme.textSecondary }]}>WORKFLOW PLATFORM</ThemedText></View>
             <Pressable onPress={() => void logoutUser().then(() => router.replace('/login'))} style={[styles.signOut, { borderColor: theme.border }]}><ThemedText>Sign out</ThemedText></Pressable>
           </View>
-          <View style={styles.hero}>
-            <ThemedText style={styles.eyebrow}>{role.toUpperCase()} WORKSPACE</ThemedText>
-            <ThemedText style={styles.title}>Welcome{context ? ` to ${context.name}` : ''}</ThemedText>
-            <ThemedText style={styles.subtitle}>Your recruitment work, priorities, and team tools in one place.</ThemedText>
+          <View style={[styles.hero, { backgroundColor: theme.primaryMuted }]}>
+            <ThemedText style={[styles.eyebrow, { color: theme.primary }]}>{role.toUpperCase()} WORKSPACE</ThemedText>
+            <ThemedText style={[styles.title, { color: theme.text }]}>Welcome{context ? ` to ${context.name}` : ''}</ThemedText>
+            <ThemedText style={[styles.subtitle, { color: theme.textSecondary }]}>Your recruitment work, priorities, and team tools in one place.</ThemedText>
           </View>
 
           {loading ? <View style={styles.state}><ActivityIndicator color={theme.primary} /><ThemedText style={{ color: theme.textSecondary }}>Loading dashboard…</ThemedText></View> : error ? (
@@ -196,8 +196,8 @@ export function RoleDashboard({ role }: { role: 'Recruiter' | 'Hiring Manager' |
 const styles = StyleSheet.create({
   screen: { flex: 1 }, content: { flexGrow: 1, padding: Spacing.three, paddingBottom: Spacing.five }, page: { width: '100%', maxWidth: 1120, alignSelf: 'center', gap: Spacing.four },
   top: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, brand: { fontSize: 18, fontWeight: '800' }, caption: { fontSize: 9, letterSpacing: 1.1, fontWeight: '700' }, signOut: { paddingHorizontal: 15, paddingVertical: 10, borderWidth: 1, borderRadius: 11 },
-  hero: { borderRadius: 22, padding: 26, backgroundColor: '#1C2340', gap: 10 }, eyebrow: { color: '#BFC2FF', fontSize: 10, letterSpacing: 1.1, fontWeight: '800' }, title: { color: '#FFFFFF', fontSize: 30, lineHeight: 37, fontWeight: '800' }, subtitle: { color: '#C4C9DB', fontSize: 14, lineHeight: 21 },
+  hero: { borderRadius: 22, padding: 26, gap: 10 }, eyebrow: { fontSize: 10, letterSpacing: 1.1, fontWeight: '800' }, title: { fontSize: 30, lineHeight: 37, fontWeight: '800' }, subtitle: { fontSize: 14, lineHeight: 21 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 }, statCard: { minHeight: 104, borderRadius: 16, borderWidth: 1, padding: 15, justifyContent: 'center', gap: 7 }, statValue: { fontSize: 25, fontWeight: '800' }, statLabel: { fontSize: 12, fontWeight: '600' },
   section: { gap: 13 }, sectionTitle: { fontSize: 20, fontWeight: '800' }, sectionCaption: { fontSize: 13, marginTop: 4 }, grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 }, module: { minHeight: 100, borderRadius: 16, borderWidth: 1, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 13 }, icon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }, iconText: { fontSize: 18, fontWeight: '800' }, moduleCopy: { flex: 1, gap: 5 }, moduleTitle: { fontSize: 15, fontWeight: '700' }, moduleDescription: { fontSize: 12 },
-  recentCard: { minHeight: 72, borderWidth: 1, borderRadius: 13, padding: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }, recentCopy: { flex: 1, gap: 5 }, badge: { fontSize: 11, fontWeight: '700', textAlign: 'right' }, state: { minHeight: 96, alignItems: 'center', justifyContent: 'center', gap: 10 }, errorCard: { padding: 16, borderRadius: 14, gap: 12 }, retryButton: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 9, paddingHorizontal: 13, paddingVertical: 9 }, empty: { padding: 16, borderRadius: 12, backgroundColor: '#FFFFFF' }, pressed: { opacity: 0.7 }, lifecycle: { fontSize: 13, fontWeight: '700' }, footer: { textAlign: 'center', fontSize: 11 },
+  recentCard: { minHeight: 72, borderWidth: 1, borderRadius: 13, padding: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }, recentCopy: { flex: 1, gap: 5 }, badge: { fontSize: 11, fontWeight: '700', textAlign: 'right' }, state: { minHeight: 96, alignItems: 'center', justifyContent: 'center', gap: 10 }, errorCard: { padding: 16, borderRadius: 14, gap: 12 }, retryButton: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 9, paddingHorizontal: 13, paddingVertical: 9 }, empty: { padding: 16, borderRadius: 12 }, pressed: { opacity: 0.7 }, lifecycle: { fontSize: 13, fontWeight: '700' }, footer: { textAlign: 'center', fontSize: 11 },
 });

@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { isAxiosError } from 'axios';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useTheme } from '@/hooks/use-theme';
+import { reportValidationError } from '@/utils/validation';
 import { chooseOnboardingDocument, getMyOnboardingRecord, updateMyOnboardingTask, uploadMyOnboardingDocument } from '@/services/candidate-onboarding.service';
 import type { OnboardingRecord, OnboardingTask } from '@/services/onboarding-management.service';
 
@@ -36,7 +37,7 @@ export default function CandidateOnboardingDetailsScreen() {
   }
 
   async function uploadDocument() {
-    if (!documentType.trim()) { setError('Enter a document type.'); return; }
+    if (!documentType.trim()) { reportValidationError('Enter a document type before uploading a document.'); return; }
     setBusy(true); setError('');
     try {
       const result = await chooseOnboardingDocument();

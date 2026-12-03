@@ -66,7 +66,7 @@ export default function CandidateJobsScreen() {
 
         {loading ? <View style={styles.state}><ActivityIndicator size="large" color={theme.primary} /><Text style={{ color: theme.textSecondary }}>Loading jobs…</Text></View> : errorMessage ? (
           <View style={[styles.stateCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-            <Text style={styles.error}>{errorMessage}</Text>
+            <Text style={[styles.error, { color: theme.danger }]}>{errorMessage}</Text>
             <Pressable accessibilityRole="button" onPress={() => void loadJobs()} style={[styles.actionButton, { backgroundColor: theme.primary }]}>
               <Text style={[styles.actionText, { color: theme.primaryText }]}>Try again</Text>
             </Pressable>
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   backButton: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 },
   state: { minHeight: 220, alignItems: 'center', justifyContent: 'center', gap: 12 },
   stateCard: { borderWidth: 1, borderRadius: 18, padding: 24, gap: 14, alignItems: 'flex-start' },
-  error: { color: '#B42318', fontSize: 14, lineHeight: 21 },
+  error: { fontSize: 14, lineHeight: 21 },
   emptyTitle: { fontSize: 18, fontWeight: '700' },
   actionButton: { paddingHorizontal: 15, paddingVertical: 11, borderRadius: 10 },
   actionText: { fontSize: 14, fontWeight: '700' },

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Alert } from '@/components/app-alert';
 import { router } from 'expo-router';
 import axios from 'axios';
 

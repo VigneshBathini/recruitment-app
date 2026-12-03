@@ -11,6 +11,7 @@ import {
 } from 'expo-router';
 
 import { Colors } from '@/constants/theme';
+import { AppAlertHost } from '@/components/app-alert';
 import { getToken, getAccountType } from '@/services/token.service';
 import { getCandidateToken } from '@/services/candidate-session.service';
 import { getCurrentOrganizationUser, getLandingRoute, logoutUser } from '@/services/auth.service';
@@ -220,6 +221,7 @@ if (offerRoutes.includes(pathname)) {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <>
       <Stack
         screenOptions={{
           contentStyle: { backgroundColor: colors.background },
@@ -287,7 +289,8 @@ if (offerRoutes.includes(pathname)) {
   options={{ title: 'Create Requirement' }}
 />
       </Stack>
-
+      <AppAlertHost />
+      </>
     </ThemeProvider>
   );
 }

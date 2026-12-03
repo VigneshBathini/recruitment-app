@@ -18,6 +18,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { reportValidationError } from '@/utils/validation';
 import { createRequirementSchema } from '@/schemas/requirement';
 import { getCurrentOrganizationUser } from '@/services/auth.service';
 import { getDepartments, type Department } from '@/services/departments';
@@ -146,6 +147,7 @@ export default function CreateRequirementScreen() {
     if (Object.keys(numericErrors).length > 0) {
       setErrors(numericErrors);
       setSubmitError('Please review the highlighted fields.');
+      reportValidationError(Object.values(numericErrors)[0] ?? 'Please review the highlighted fields.');
       return;
     }
 
@@ -170,6 +172,7 @@ export default function CreateRequirementScreen() {
       }
       setErrors(fieldErrors);
       setSubmitError('Please review the highlighted fields.');
+      reportValidationError(Object.values(fieldErrors)[0] ?? 'Please review the highlighted fields.');
       return;
     }
 

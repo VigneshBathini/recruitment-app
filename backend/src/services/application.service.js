@@ -10,6 +10,7 @@ import {
   withdrawApplication,
 } from "../repositories/application.repository.js";
 import { getCandidateResumeFile } from "./candidate-resume-storage.js";
+import { calculateResumeMatch } from "./resume-match.service.js";
 
 const stages = new Set(["SCREENING", "PHONE_SCREEN", "TECHNICAL_INTERVIEW", "HR_INTERVIEW", "OFFER"]);
 
@@ -23,6 +24,25 @@ function parseId(value) {
   const id = Number(value);
   if (!Number.isSafeInteger(id) || id <= 0) throw serviceError("Application ID must be a positive integer", 400);
   return id;
+}
+
+async function withResumeMatch(application) {
+  if (!application) return application;
+  const { resume_key: resumeKey, resume_url: resumeUrl, ...data } = application;
+  return { ...data, resume_match: await calculateResumeMatch(resumeKey ?? resumeUrl, application.jd_content) };
+}
+
+async function mapWithConcurrency(items, concurrency, callback) {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const index = nextIndex++;
+      results[index] = await callback(items[index]);
+    }
+  });
+  await Promise.all(workers);
+  return results;
 }
 
 export function parseApplicationListQuery(query) {
@@ -45,8 +65,10 @@ export async function getApplicationDashboardService(organizationId) {
 export async function listApplicationsService(organizationId, query) {
   const parsed = parseApplicationListQuery(query);
   const result = await listApplications({ organizationId, ...parsed, limit: parsed.pageSize });
+  const items = await mapWithConcurrency(result.items, 4, withResumeMatch);
   return {
     ...result,
+    items,
     page: parsed.page,
     page_size: parsed.pageSize,
     total_pages: Math.ceil(result.total / parsed.pageSize),
@@ -56,7 +78,7 @@ export async function listApplicationsService(organizationId, query) {
 export async function getApplicationDetailsService(idValue, organizationId) {
   const application = await getApplicationDetails(parseId(idValue), organizationId);
   if (!application) throw serviceError("Application not found", 404);
-  return application;
+  return withResumeMatch(application);
 }
 
 export async function getApplicationResumeFileService(idValue, organizationId) {
@@ -81,7 +103,7 @@ export async function getApplicationReviewDetailsService(idValue, user) {
   const application = await getApplicationReviewDetails(parseId(idValue), user.organization_id);
   if (!application) throw serviceError("Application not found", 404);
   if (!application.completed_interviews.length) throw serviceError("A completed interview is required before review", 409);
-  return application;
+  return withResumeMatch(application);
 }
 
 export async function decideOnApplicationService(idValue, data, user) {
@@ -93,7 +115,7 @@ export async function decideOnApplicationService(idValue, data, user) {
   if (comments.length > 5000) throw serviceError("Comments cannot exceed 5000 characters", 400);
   const application = await decideOnApplication({ applicationId: parseId(idValue), organizationId: user.organization_id, userId: user.id, decision, comments });
   if (!application) throw serviceError("Application not found", 404);
-  return application;
+  return withResumeMatch(application);
 }
 
 async function changeProgress(idValue, data, user, targetStatus, targetStage) {
@@ -113,7 +135,7 @@ async function changeProgress(idValue, data, user, targetStatus, targetStage) {
     reason: typeof data.comments === "string" ? data.comments.trim() || null : null,
   });
   if (!application) throw serviceError("Application not found", 404);
-  return application;
+  return withResumeMatch(application);
 }
 
 export function moveApplicationToStageService(id, data, user) {
@@ -153,7 +175,7 @@ async function withdraw({ id, organizationId, actorId, actorType, candidateId, d
     const [message, statusCode] = errors[result.error] ?? ["Unable to withdraw this application", 409];
     throw serviceError(message, statusCode);
   }
-  return result;
+  return withResumeMatch(result);
 }
 
 export function withdrawCandidateApplicationService(id, data, candidate) {

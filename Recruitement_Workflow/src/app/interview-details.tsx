@@ -92,7 +92,7 @@ export default function InterviewDetails() {
         {item.status === 'SCHEDULED' && canComplete && <Pressable disabled={completing} onPress={() => void complete()} style={[styles.button, { backgroundColor: theme.primary }, completing && styles.disabled]}>
           {completing ? <ActivityIndicator color={theme.primaryText} /> : <Text style={{ color: theme.primaryText, fontWeight: '700' }}>Mark Completed</Text>}
         </Pressable>}
-        {item.status !== 'CANCELLED' && <Pressable onPress={() => void cancel()} style={styles.cancel}><Text style={{ color: '#B42318' }}>Cancel interview</Text></Pressable>}
+        {item.status !== 'CANCELLED' && <Pressable onPress={() => void cancel()} style={[styles.cancel, { borderColor: theme.danger }]}><Text style={{ color: theme.danger }}>Cancel interview</Text></Pressable>}
         {item.status === 'COMPLETED' && <>
           <Text style={[styles.heading, { color: theme.text }]}>Submit feedback</Text>
           {[
@@ -101,7 +101,7 @@ export default function InterviewDetails() {
             ['Strengths', strengths, setStrengths],
             ['Weaknesses', weaknesses, setWeaknesses],
             ['Comments', comments, setComments],
-          ].map(([label, value, setter]: any) => <TextInput key={label} placeholder={label} value={value} onChangeText={setter} style={styles.input} />)}
+          ].map(([label, value, setter]: any) => <TextInput key={label} placeholder={label} placeholderTextColor={theme.textSecondary} value={value} onChangeText={setter} style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.backgroundElement }]} />)}
           <Pressable onPress={() => void feedback()} style={[styles.button, { backgroundColor: theme.primary }]}><Text style={{ color: theme.primaryText, fontWeight: '700' }}>Submit feedback</Text></Pressable>
         </>}
         <Text style={{ color: theme.textSecondary }}>Feedback records: {item.feedback.length}</Text>
@@ -114,7 +114,7 @@ export default function InterviewDetails() {
           </View>) : <Text style={{ color: theme.textSecondary }}>No interview history yet.</Text>}
         </> : null}
       </>}
-      {!!error && <Text style={error === 'Feedback submitted' ? { color: theme.primary } : styles.error}>{error}</Text>}
+      {!!error && <Text style={{ color: error === 'Feedback submitted' ? theme.success : theme.danger }}>{error}</Text>}
     </ScrollView>
   );
 }
@@ -123,10 +123,9 @@ const styles = StyleSheet.create({
   page: { padding: 20, gap: 12, flexGrow: 1 },
   title: { fontSize: 25, fontWeight: '800' },
   heading: { fontSize: 18, fontWeight: '700', marginTop: 8 },
-  input: { minHeight: 44, borderWidth: 1, borderColor: '#D5D9E2', borderRadius: 9, padding: 12, color: '#202533' },
+  input: { minHeight: 44, borderWidth: 1, borderRadius: 9, padding: 12 },
   button: { padding: 13, borderRadius: 9, alignItems: 'center' },
-  cancel: { alignSelf: 'flex-start', borderWidth: 1, borderColor: '#B42318', borderRadius: 9, padding: 11 },
-  historyItem: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#D5D9E2', paddingTop: 10, gap: 4 },
+  cancel: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 9, padding: 11 },
+  historyItem: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10, gap: 4 },
   disabled: { opacity: 0.6 },
-  error: { color: '#B42318' },
 });

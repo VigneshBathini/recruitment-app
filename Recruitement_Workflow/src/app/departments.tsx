@@ -15,6 +15,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { reportValidationError } from '@/utils/validation';
 import { getAccountType } from '@/services/token.service';
 
 import {
@@ -138,6 +139,7 @@ export default function DepartmentsScreen() {
 
     if (selectedOrganizationId === null && editingId === null) {
       setError('Please select an organization first.');
+      reportValidationError('Select an organization before creating a department.');
       return;
     }
 
@@ -152,7 +154,9 @@ export default function DepartmentsScreen() {
       });
 
       if (!validation.success) {
-        setError(validation.error.issues[0]?.message ?? 'Check your input.');
+        const message = validation.error.issues[0]?.message ?? 'Check your input.';
+        setError(message);
+        reportValidationError(message);
         return;
       }
 
@@ -187,7 +191,9 @@ export default function DepartmentsScreen() {
     });
 
     if (!validation.success) {
-      setError(validation.error.issues[0]?.message ?? 'Check your input.');
+      const message = validation.error.issues[0]?.message ?? 'Check your input.';
+      setError(message);
+      reportValidationError(message);
       return;
     }
 

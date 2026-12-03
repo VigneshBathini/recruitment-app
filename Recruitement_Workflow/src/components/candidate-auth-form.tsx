@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,6 +11,8 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Alert } from '@/components/app-alert';
+import { reportValidationError } from '@/utils/validation';
 import { isAxiosError } from 'axios';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
@@ -43,6 +44,7 @@ export function CandidateAuthForm({ mode }: CandidateAuthFormProps) {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   function updateField(field: Field, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -57,6 +59,7 @@ export function CandidateAuthForm({ mode }: CandidateAuthFormProps) {
     if (values.password.length < (isRegister ? 8 : 1) || values.password.length > 72) {
       return isRegister ? 'Password must be between 8 and 72 characters.' : 'Enter your password.';
     }
+    if (isRegister && values.password !== confirmPassword) return 'Passwords do not match. Please re-enter your password.';
     if (isRegister && !values.phone.trim()) return 'Enter your phone number.';
     if (isRegister && values.phone.trim().length > 30) return 'Phone number must be 30 characters or fewer.';
     return null;
@@ -66,6 +69,7 @@ export function CandidateAuthForm({ mode }: CandidateAuthFormProps) {
     const validationMessage = validateForm();
     if (validationMessage) {
       setErrorMessage(validationMessage);
+      reportValidationError(validationMessage);
       return;
     }
     setErrorMessage('');
@@ -164,6 +168,26 @@ export function CandidateAuthForm({ mode }: CandidateAuthFormProps) {
                 ) : null}
               </View>
             ))}
+            {isRegister ? (
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: theme.text }]}>Confirm password</Text>
+                <TextInput
+                  accessibilityLabel="Confirm password"
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  placeholder="Re-enter your password"
+                  placeholderTextColor={theme.textSecondary}
+                  style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  editable={!loading}
+                  secureTextEntry={!showPassword}
+                  textContentType="newPassword"
+                  returnKeyType="go"
+                  onSubmitEditing={() => void submit()}
+                />
+              </View>
+            ) : null}
           </View>
 
           {errorMessage ? <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text> : null}

@@ -3,6 +3,7 @@ import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleS
 import { router, useFocusEffect } from 'expo-router';
 import { isAxiosError } from 'axios';
 import { useTheme } from '@/hooks/use-theme';
+import { showAppAlert } from '@/components/app-alert';
 import { getMyApplications, withdrawMyApplication, type CandidateApplication } from '@/services/candidate-jobs.service';
 
 function formatDate(value: string | null | undefined) {
@@ -49,7 +50,8 @@ export default function CandidateApplicationsScreen() {
 
   async function submitWithdrawal() {
     if (!withdrawalId || !withdrawalReason.trim()) {
-      setWithdrawalError('Enter a reason before withdrawing.');
+      setWithdrawalError('');
+      showAppAlert({ title: 'Reason required', message: 'Enter a reason before withdrawing this application.', variant: 'warning' });
       return;
     }
     setWithdrawalBusy(true);
@@ -89,7 +91,7 @@ export default function CandidateApplicationsScreen() {
           <View style={styles.state}><ActivityIndicator size="large" color={theme.primary} /><Text style={{ color: theme.textSecondary }}>Loading applications…</Text></View>
         ) : errorMessage ? (
           <View style={[styles.stateCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-            <Text style={styles.error}>{errorMessage}</Text>
+            <Text style={[styles.error, { color: theme.danger }]}>{errorMessage}</Text>
             <Pressable accessibilityRole="button" onPress={() => void loadApplications()} style={[styles.actionButton, { backgroundColor: theme.primary }]}>
               <Text style={[styles.actionText, { color: theme.primaryText }]}>Try again</Text>
             </Pressable>
@@ -115,7 +117,7 @@ export default function CandidateApplicationsScreen() {
                   <Text style={[styles.label, { color: theme.textSecondary }]}>Current stage</Text>
                   <Text style={[styles.value, { color: theme.text }]}>{displayValue(application.current_stage)}</Text>
                 </View>
-                <View style={styles.dates}>
+                <View style={[styles.dates, { borderTopColor: theme.border }]}>
                   <Text style={[styles.date, { color: theme.textSecondary }]}>Applied {formatDate(application.applied_at)}</Text>
                   <Text style={[styles.date, { color: theme.textSecondary }]}>Updated {formatDate(application.updated_at)}</Text>
                 </View>
@@ -131,8 +133,8 @@ export default function CandidateApplicationsScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`Withdraw application for ${application.job_title}`}
                   onPress={() => { setWithdrawalId(application.id); setWithdrawalReason(''); setWithdrawalError(''); }}
-                  style={[styles.withdrawButton, { borderColor: '#B42318' }]}
-                ><Text style={styles.withdrawText}>Withdraw application</Text></Pressable> : null}
+                  style={[styles.withdrawButton, { borderColor: theme.danger, backgroundColor: theme.dangerBackground }]}
+                ><Text style={[styles.withdrawText, { color: theme.danger }]}>Withdraw application</Text></Pressable> : null}
               </View>
             ))}
           </View>
@@ -143,10 +145,10 @@ export default function CandidateApplicationsScreen() {
           <Text style={[styles.emptyTitle, { color: theme.text }]}>Withdraw this application?</Text>
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>Your reason is required and will be recorded with this application. If you have accepted an offer, contact the recruiter to record the withdrawal.</Text>
           <TextInput value={withdrawalReason} onChangeText={setWithdrawalReason} multiline maxLength={5000} accessibilityLabel="Withdrawal reason" placeholder="Why are you withdrawing? (required)" placeholderTextColor={theme.textSecondary} style={[styles.reasonInput, { color: theme.text, borderColor: theme.border }]} />
-          {withdrawalError ? <Text accessibilityRole="alert" style={styles.error}>{withdrawalError}</Text> : null}
+          {withdrawalError ? <Text accessibilityRole="alert" style={[styles.error, { color: theme.danger }]}>{withdrawalError}</Text> : null}
           <View style={styles.modalActions}>
             <Pressable accessibilityRole="button" disabled={withdrawalBusy} onPress={() => setWithdrawalId(null)} style={[styles.cancelButton, { borderColor: theme.border }]}><Text style={{ color: theme.text }}>Keep application</Text></Pressable>
-            <Pressable accessibilityRole="button" disabled={withdrawalBusy || !withdrawalReason.trim()} onPress={() => void submitWithdrawal()} style={[styles.actionButton, { backgroundColor: '#B42318' }, (withdrawalBusy || !withdrawalReason.trim()) && styles.disabled]}>{withdrawalBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={[styles.actionText, { color: '#FFFFFF' }]}>Confirm withdrawal</Text>}</Pressable>
+            <Pressable accessibilityRole="button" disabled={withdrawalBusy} onPress={() => void submitWithdrawal()} style={[styles.actionButton, { backgroundColor: theme.danger }, withdrawalBusy && styles.disabled]}>{withdrawalBusy ? <ActivityIndicator color={theme.dangerText} /> : <Text style={[styles.actionText, { color: theme.dangerText }]}>Confirm withdrawal</Text>}</Pressable>
           </View>
         </View></View>
       </Modal>
@@ -165,7 +167,7 @@ const styles = StyleSheet.create({
   headerButton: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 },
   state: { minHeight: 220, alignItems: 'center', justifyContent: 'center', gap: 12 },
   stateCard: { borderWidth: 1, borderRadius: 18, padding: 24, gap: 14, alignItems: 'flex-start' },
-  error: { color: '#B42318', fontSize: 14, lineHeight: 21 },
+  error: { fontSize: 14, lineHeight: 21 },
   emptyTitle: { fontSize: 18, fontWeight: '700' },
   actionButton: { paddingHorizontal: 15, paddingVertical: 11, borderRadius: 10 },
   actionText: { fontSize: 14, fontWeight: '700' },
@@ -180,8 +182,8 @@ const styles = StyleSheet.create({
   date: { fontSize: 12 },
   detailsButton: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 10, paddingHorizontal: 13, paddingVertical: 9 },
   detailsText: { fontSize: 13, fontWeight: '700' },
-  withdrawButton: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 10, paddingHorizontal: 13, paddingVertical: 9 },
-  withdrawText: { color: '#B42318', fontSize: 13, fontWeight: '700' },
+  withdrawButton: { alignSelf: 'flex-start', borderWidth: 1.5, borderRadius: 10, paddingHorizontal: 13, paddingVertical: 9 },
+  withdrawText: { fontSize: 13, fontWeight: '700' },
   withdrawInfo: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
   notice: { fontSize: 14, fontWeight: '700' },
   modalBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(16,24,40,0.55)' },

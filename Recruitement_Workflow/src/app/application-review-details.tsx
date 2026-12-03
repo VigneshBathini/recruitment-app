@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { isAxiosError } from 'axios';
 import { useTheme } from '@/hooks/use-theme';
+import { reportValidationError } from '@/utils/validation';
 import { getCurrentOrganizationUser } from '@/services/auth.service';
 import { accessApplicationResume, decideOnApplication, getApplicationReview, type ApplicationReview } from '@/services/application-management.service';
 
@@ -28,7 +29,7 @@ export default function ApplicationReviewDetails() {
   }, [id]);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
   async function submit(decision: 'SELECTED' | 'REJECTED') {
-    if (!comment.trim()) { setError('A decision comment is required.'); return; }
+    if (!comment.trim()) { reportValidationError('A decision comment is required before recording a decision.'); return; }
     setBusy(true); setError('');
     try { setApplication(await decideOnApplication(id, decision, comment.trim())); }
     catch (cause) { setError(isAxiosError(cause) ? cause.response?.data?.message ?? 'Unable to record decision' : 'Unable to record decision'); }

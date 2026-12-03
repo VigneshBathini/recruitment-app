@@ -14,6 +14,7 @@ import { isAxiosError } from 'axios';
 import { getCurrentOrganizationUser } from '@/services/auth.service';
 import { getInterviews, scheduleInterview, type Interview } from '@/services/interview-management.service';
 import { useTheme } from '@/hooks/use-theme';
+import { firstValidationError, reportValidationError } from '@/utils/validation';
 
 const interviewTypes = ['VIDEO', 'PHONE', 'IN_PERSON'] as const;
 
@@ -60,13 +61,16 @@ export default function Interviews() {
     const scheduledAt = new Date(date.trim());
     const panelIds = panel.split(',').map((value) => Number(value.trim())).filter((value) => Number.isSafeInteger(value) && value > 0);
 
-    if (!Number.isSafeInteger(applicationId) || applicationId < 1) return setError('Enter a valid shortlisted application ID.');
-    if (!title.trim()) return setError('Enter an interview title.');
-    if (!date.trim() || Number.isNaN(scheduledAt.getTime())) return setError('Enter a valid date and time, for example 2026-12-15T10:30:00+05:30.');
-    if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 1440) return setError('Duration must be between 1 and 1440 minutes.');
-    if (!panelIds.length) return setError('Enter at least one active interviewer user ID.');
-    if (type === 'VIDEO' && url.trim() && !/^https?:\/\//i.test(url.trim())) return setError('Meeting URL must start with http:// or https://.');
-    if (type === 'IN_PERSON' && !location.trim()) return setError('Enter the interview location.');
+    const validationError = firstValidationError(
+      (!Number.isSafeInteger(applicationId) || applicationId < 1) && 'Enter a valid shortlisted application ID.',
+      !title.trim() && 'Enter an interview title.',
+      (!date.trim() || Number.isNaN(scheduledAt.getTime())) && 'Enter a valid date and time, for example 2026-12-15T10:30:00+05:30.',
+      (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 1440) && 'Duration must be between 1 and 1440 minutes.',
+      !panelIds.length && 'Enter at least one active interviewer user ID.',
+      (type === 'VIDEO' && !!url.trim() && !/^https?:\/\//i.test(url.trim())) && 'Meeting URL must start with http:// or https://.',
+      (type === 'IN_PERSON' && !location.trim()) && 'Enter the interview location.',
+    );
+    if (validationError) { reportValidationError(validationError); return; }
 
     setSaving(true);
     try {

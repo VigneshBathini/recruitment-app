@@ -3,6 +3,7 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, Text
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { isAxiosError } from 'axios';
 import { useTheme } from '@/hooks/use-theme';
+import { showAppAlert } from '@/components/app-alert';
 import { getCurrentOrganizationUser } from '@/services/auth.service';
 import { accessApplicationResume, getApplicationDetails, moveApplicationStage, rejectApplication, shortlistApplication, withdrawManagedApplication, type ManagedApplication } from '@/services/application-management.service';
 
@@ -83,7 +84,7 @@ export default function ApplicationDetailsScreen() {
       <View style={styles.page}>
         <Pressable accessibilityRole="button" onPress={() => router.back()}><Text style={[styles.back, { color: theme.primary }]}>← Back to applications</Text></Pressable>
         {loading ? <View style={styles.state}><ActivityIndicator size="large" color={theme.primary} /><Text style={{ color: theme.textSecondary }}>Loading application…</Text></View> : error && !application ? (
-          <View style={[styles.card, card]}><Text style={styles.error}>{error}</Text><Pressable accessibilityRole="button" onPress={() => void load()} style={[styles.button, { backgroundColor: theme.primary }]}><Text style={[styles.buttonText, { color: theme.primaryText }]}>Try again</Text></Pressable></View>
+          <View style={[styles.card, card]}><Text style={[styles.error, { color: theme.danger }]}>{error}</Text><Pressable accessibilityRole="button" onPress={() => void load()} style={[styles.button, { backgroundColor: theme.primary }]}><Text style={[styles.buttonText, { color: theme.primaryText }]}>Try again</Text></Pressable></View>
         ) : application ? <>
           <View style={[styles.card, card]}>
             <Text style={[styles.eyebrow, { color: theme.primary }]}>APPLICATION #{application.id}</Text>
@@ -98,6 +99,17 @@ export default function ApplicationDetailsScreen() {
             <Text style={[styles.jobTitle, { color: theme.text }]}>{application.job_title}</Text>
             <Text style={[styles.text, { color: theme.textSecondary }]}>Job status: {label(application.job_status)}</Text>
             <Text style={[styles.description, { color: theme.text }]}>{application.jd_content}</Text>
+          </View>
+          <View style={[styles.card, card]}>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Resume and job match</Text>
+            {application.resume_match.status === 'ready' ? <>
+              <Text style={[styles.matchScore, { color: theme.primary }]}>{application.resume_match.score}% skill keyword match</Text>
+              <Text style={[styles.text, { color: theme.textSecondary }]}>{application.resume_match.message}</Text>
+              <Text style={[styles.matchHeading, { color: theme.text }]}>Matched skills</Text>
+              {application.resume_match.matched_skills.length ? <Text style={[styles.text, { color: theme.success }]}>{application.resume_match.matched_skills.join(' · ')}</Text> : <Text style={[styles.text, { color: theme.textSecondary }]}>No listed skills were detected in both.</Text>}
+              <Text style={[styles.matchHeading, { color: theme.text }]}>Skills in the job description not found in the resume</Text>
+              {application.resume_match.missing_skills.length ? <Text style={[styles.text, { color: theme.textSecondary }]}>{application.resume_match.missing_skills.join(' · ')}</Text> : <Text style={[styles.text, { color: theme.textSecondary }]}>All detected job skills also appear in the resume.</Text>}
+            </> : <Text style={[styles.text, { color: theme.textSecondary }]}>{application.resume_match.message}</Text>}
           </View>
           <View style={[styles.card, card]}>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>Application progress</Text>
@@ -116,17 +128,23 @@ export default function ApplicationDetailsScreen() {
             <TextInput value={comments} onChangeText={setComments} multiline maxLength={5000} placeholder="Add screening or decision comments" placeholderTextColor={theme.textSecondary} style={[styles.input, { color: theme.text, borderColor: theme.border }]} />
             <View style={styles.actions}>
               <Pressable accessibilityRole="button" disabled={saving || !comments.trim()} onPress={() => void perform('shortlist')} style={[styles.button, { backgroundColor: theme.primary }, (saving || !comments.trim()) && styles.disabled]}>{saving ? <ActivityIndicator color={theme.primaryText} /> : <Text style={[styles.buttonText, { color: theme.primaryText }]}>Shortlist</Text>}</Pressable>
-              <Pressable accessibilityRole="button" disabled={saving || !comments.trim()} onPress={() => void perform('reject')} style={[styles.rejectButton, { borderColor: '#B42318' }, (saving || !comments.trim()) && styles.disabled]}><Text style={styles.rejectText}>Reject</Text></Pressable>
+              <Pressable accessibilityRole="button" disabled={saving || !comments.trim()} onPress={() => void perform('reject')} style={[styles.rejectButton, { borderColor: theme.danger }, (saving || !comments.trim()) && styles.disabled]}><Text style={[styles.rejectText, { color: theme.danger }]}>Reject</Text></Pressable>
             </View>
-            {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+            {error ? <Text accessibilityRole="alert" style={[styles.error, { color: theme.danger }]}>{error}</Text> : null}
             {notice ? <Text style={[styles.notice, { color: theme.primary }]}>{notice}</Text> : null}
           </View> : null}
           {canManage && !['REJECTED', 'WITHDRAWN', 'HIRED'].includes(application.status) ? <View style={[styles.card, card]}>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>Record candidate withdrawal</Text>
             <Text style={[styles.text, { color: theme.textSecondary }]}>Use this when the candidate has withdrawn after offer acceptance or during onboarding. The accepted offer and historical records will remain.</Text>
             <TextInput value={withdrawReason} onChangeText={setWithdrawReason} multiline maxLength={5000} accessibilityLabel="Candidate withdrawal reason" placeholder="Enter the candidate's withdrawal reason (required)" placeholderTextColor={theme.textSecondary} style={[styles.input, { color: theme.text, borderColor: theme.border }]} />
-            <Pressable accessibilityRole="button" disabled={saving || !withdrawReason.trim()} onPress={() => setConfirmWithdrawal(true)} style={[styles.rejectButton, { borderColor: '#B42318' }, (saving || !withdrawReason.trim()) && styles.disabled]}>
-              <Text style={styles.rejectText}>Record withdrawal</Text>
+            <Pressable accessibilityRole="button" disabled={saving} onPress={() => {
+              if (!withdrawReason.trim()) {
+                showAppAlert({ title: 'Reason required', message: 'Enter the candidate’s withdrawal reason before continuing.', variant: 'warning' });
+                return;
+              }
+              setConfirmWithdrawal(true);
+            }} style={[styles.rejectButton, styles.withdrawButton, { borderColor: theme.danger, backgroundColor: theme.dangerBackground }, saving && styles.disabled]}>
+              <Text style={[styles.rejectText, { color: theme.danger }]}>Record withdrawal</Text>
             </Pressable>
           </View> : null}
           {application.status_history?.length ? <View style={[styles.card, card]}>
@@ -137,7 +155,7 @@ export default function ApplicationDetailsScreen() {
               {event.reason ? <Text style={[styles.text, { color: theme.textSecondary }]}>Reason: {event.reason}</Text> : null}
             </View>)}
           </View> : null}
-          {error && application ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+          {error && application ? <Text accessibilityRole="alert" style={[styles.error, { color: theme.danger }]}>{error}</Text> : null}
           {notice && !canManage ? <Text style={{ color: theme.primary }}>{notice}</Text> : null}
         </> : null}
       </View>
@@ -148,7 +166,7 @@ export default function ApplicationDetailsScreen() {
           <Text style={[styles.text, { color: theme.text }]}>{withdrawReason.trim()}</Text>
           <View style={styles.actions}>
             <Pressable accessibilityRole="button" disabled={saving} onPress={() => setConfirmWithdrawal(false)} style={[styles.rejectButton, { borderColor: theme.border }]}><Text style={{ color: theme.text }}>Keep application</Text></Pressable>
-            <Pressable accessibilityRole="button" disabled={saving} onPress={() => void performWithdrawal()} style={[styles.button, { backgroundColor: '#B42318' }]}>{saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={[styles.buttonText, { color: '#FFFFFF' }]}>Confirm withdrawal</Text>}</Pressable>
+            <Pressable accessibilityRole="button" disabled={saving} onPress={() => void performWithdrawal()} style={[styles.button, { backgroundColor: theme.danger }]}>{saving ? <ActivityIndicator color={theme.dangerText} /> : <Text style={[styles.buttonText, { color: theme.dangerText }]}>Confirm withdrawal</Text>}</Pressable>
           </View>
         </View></View>
       </Modal>
@@ -158,5 +176,5 @@ export default function ApplicationDetailsScreen() {
 
 const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: 22 }, page: { width: '100%', maxWidth: 920, alignSelf: 'center', gap: 15 }, back: { fontSize: 14, fontWeight: '700', paddingVertical: 5 }, state: { minHeight: 220, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  card: { borderWidth: 1, borderRadius: 17, padding: 20, gap: 11 }, eyebrow: { fontSize: 10, letterSpacing: 1, fontWeight: '800' }, title: { fontSize: 24, fontWeight: '800' }, sectionTitle: { fontSize: 17, fontWeight: '700' }, jobTitle: { fontSize: 18, fontWeight: '700' }, text: { fontSize: 13, lineHeight: 20 }, value: { fontSize: 14, fontWeight: '700' }, description: { fontSize: 14, lineHeight: 22, marginTop: 5 }, link: { fontSize: 14, fontWeight: '700' }, resumeActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 }, row: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 }, commentBox: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10, gap: 5 }, stageList: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 }, stageButton: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 11, paddingVertical: 8 }, input: { minHeight: 90, borderWidth: 1, borderRadius: 10, padding: 11, textAlignVertical: 'top' }, actions: { flexDirection: 'row', gap: 9, flexWrap: 'wrap' }, button: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10, paddingHorizontal: 16 }, buttonText: { fontSize: 14, fontWeight: '700' }, rejectButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 16 }, rejectText: { color: '#B42318', fontWeight: '700' }, disabled: { opacity: 0.5 }, error: { color: '#B42318', fontSize: 13 }, notice: { fontSize: 13, fontWeight: '600' }, modalBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(16,24,40,0.55)' }, modalCard: { width: '100%', maxWidth: 480, borderWidth: 1, borderRadius: 18, padding: 22, gap: 14 },
+  card: { borderWidth: 1, borderRadius: 17, padding: 20, gap: 11 }, eyebrow: { fontSize: 10, letterSpacing: 1, fontWeight: '800' }, title: { fontSize: 24, fontWeight: '800' }, sectionTitle: { fontSize: 17, fontWeight: '700' }, matchScore: { fontSize: 24, fontWeight: '800' }, matchHeading: { fontSize: 13, fontWeight: '700', marginTop: 3 }, jobTitle: { fontSize: 18, fontWeight: '700' }, text: { fontSize: 13, lineHeight: 20 }, value: { fontSize: 14, fontWeight: '700' }, description: { fontSize: 14, lineHeight: 22, marginTop: 5 }, link: { fontSize: 14, fontWeight: '700' }, resumeActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 }, row: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 }, commentBox: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10, gap: 5 }, stageList: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 }, stageButton: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 11, paddingVertical: 8 }, input: { minHeight: 90, borderWidth: 1, borderRadius: 10, padding: 11, textAlignVertical: 'top' }, actions: { flexDirection: 'row', gap: 9, flexWrap: 'wrap' }, button: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10, paddingHorizontal: 16 }, buttonText: { fontSize: 14, fontWeight: '700' }, rejectButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 16 }, withdrawButton: { borderWidth: 1.5 }, rejectText: { color: '#B42318', fontWeight: '700' }, disabled: { opacity: 0.5 }, error: { color: '#B42318', fontSize: 13 }, notice: { fontSize: 13, fontWeight: '600' }, modalBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(16,24,40,0.55)' }, modalCard: { width: '100%', maxWidth: 480, borderWidth: 1, borderRadius: 18, padding: 22, gap: 14 },
 });

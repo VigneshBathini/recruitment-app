@@ -25,6 +25,7 @@ export type ManagedApplication = {
   decision_comments: string | null;
   applied_at: string;
   updated_at: string;
+  resume_match: ResumeMatch;
   status_history?: Array<{
     id: number;
     from_status: string | null;
@@ -35,6 +36,14 @@ export type ManagedApplication = {
     reason: string | null;
     changed_at: string;
   }>;
+};
+
+export type ResumeMatch = {
+  status: 'ready' | 'unavailable' | 'insufficient_data';
+  score: number | null;
+  matched_skills: string[];
+  missing_skills: string[];
+  message: string;
 };
 
 export type ApplicationCounts = { total: number; new: number; screening: number; shortlisted: number; withdrawn: number; hired: number };
