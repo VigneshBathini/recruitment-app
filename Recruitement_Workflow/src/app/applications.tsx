@@ -51,7 +51,7 @@ export default function ApplicationsScreen() {
       <View style={styles.page}>
         <View style={styles.header}>
           <View style={styles.heading}><Text style={[styles.eyebrow, { color: theme.primary }]}>RECRUITER WORKSPACE</Text><Text style={[styles.title, { color: theme.text }]}>Applications</Text><Text style={[styles.subtitle, { color: theme.textSecondary }]}>Review candidate applications for your organization.</Text></View>
-          <Pressable accessibilityRole="button" onPress={() => router.back()} style={[styles.outlineButton, { borderColor: theme.border }]}><Text style={{ color: theme.text }}>Back</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={[styles.outlineButton, { borderColor: theme.border }]}><Text style={{ color: theme.text }}>Back</Text></Pressable>
         </View>
         <View style={styles.stats}>
           {([['Total', counts?.total], ['New', counts?.new], ['Screening', counts?.screening], ['Shortlisted', counts?.shortlisted], ['Withdrawn', counts?.withdrawn], ['Hired', counts?.hired]] as const).map(([name, value]) => (

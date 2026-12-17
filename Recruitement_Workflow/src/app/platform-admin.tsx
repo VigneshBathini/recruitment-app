@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 27, lineHeight: 32, fontWeight: '700' },
   statLabel: { fontSize: 12, fontWeight: '600' },
   toolsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 14 },
-  toolCard: { minHeight: 232, borderWidth: 1, borderRadius: 20, padding: 18, gap: 14, position: 'relative', shadowColor: '#172033', shadowOpacity: 0.045, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
+  toolCard: { minHeight: 232, borderWidth: 1, borderRadius: 20, padding: 18, gap: 14, position: 'relative', boxShadow: '0px 5px 12px rgba(23, 32, 51, 0.045)' },
   toolIcon: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   toolIconText: { fontSize: 20, fontWeight: '800' },
   toolCopy: { flex: 1, gap: 5 },

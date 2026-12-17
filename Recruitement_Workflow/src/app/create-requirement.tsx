@@ -279,69 +279,83 @@ export default function CreateRequirementScreen() {
               </View>
             ) : (
               <>
-                <SelectField
-                  label="Department *"
-                  placeholder="Choose a department"
-                  value={values.department_id}
-                  options={departmentOptions}
-                  error={errors.department_id}
-                  disabled={submitting}
-                  onChange={(value) => updateField('department_id', value)}
-                />
-                <FormInput
-                  label="Job title *"
-                  value={values.title}
-                  onChangeText={(value) => updateField('title', value)}
-                  error={errors.title}
-                  placeholder="e.g. Senior Product Designer"
-                  autoCapitalize="words"
-                  editable={!submitting}
-                />
-
-                <View style={[styles.row, width < 600 && styles.rowStacked]}>
-                  <FormInput
-                    label="Openings *"
-                    value={values.openings}
-                    onChangeText={(value) => updateField('openings', value)}
-                    error={errors.openings}
-                    placeholder="e.g. 3"
-                    keyboardType="number-pad"
-                    editable={!submitting}
-                  />
-                  <FormInput
-                    label="Location *"
-                    value={values.location}
-                    onChangeText={(value) => updateField('location', value)}
-                    error={errors.location}
-                    placeholder="e.g. Hyderabad"
-                    autoCapitalize="words"
-                    editable={!submitting}
-                  />
+                <View style={[styles.row, width < 700 && styles.rowStacked]}>
+                  <View style={styles.rowField}>
+                    <SelectField
+                      label="Department *"
+                      placeholder="Choose a department"
+                      value={values.department_id}
+                      options={departmentOptions}
+                      error={errors.department_id}
+                      disabled={submitting}
+                      onChange={(value) => updateField('department_id', value)}
+                    />
+                  </View>
+                  <View style={styles.rowField}>
+                    <FormInput
+                      label="Job title *"
+                      value={values.title}
+                      onChangeText={(value) => updateField('title', value)}
+                      error={errors.title}
+                      placeholder="e.g. Senior Product Designer"
+                      autoCapitalize="words"
+                      editable={!submitting}
+                    />
+                  </View>
                 </View>
 
-                <View style={[styles.row, width < 600 && styles.rowStacked]}>
-                  <FormInput
-                    label="Minimum experience (years) *"
-                    value={values.experience_min_years}
-                    onChangeText={(value) =>
-                      updateField('experience_min_years', value)
-                    }
-                    error={errors.experience_min_years}
-                    placeholder="e.g. 2"
-                    keyboardType="decimal-pad"
-                    editable={!submitting}
-                  />
-                  <FormInput
-                    label="Maximum experience (years) *"
-                    value={values.experience_max_years}
-                    onChangeText={(value) =>
-                      updateField('experience_max_years', value)
-                    }
-                    error={errors.experience_max_years}
-                    placeholder="e.g. 5"
-                    keyboardType="decimal-pad"
-                    editable={!submitting}
-                  />
+                <View style={[styles.row, width < 700 && styles.rowStacked]}>
+                  <View style={styles.rowField}>
+                    <FormInput
+                      label="Openings *"
+                      value={values.openings}
+                      onChangeText={(value) => updateField('openings', value)}
+                      error={errors.openings}
+                      placeholder="e.g. 3"
+                      keyboardType="number-pad"
+                      editable={!submitting}
+                    />
+                  </View>
+                  <View style={styles.rowField}>
+                    <FormInput
+                      label="Location *"
+                      value={values.location}
+                      onChangeText={(value) => updateField('location', value)}
+                      error={errors.location}
+                      placeholder="e.g. Hyderabad"
+                      autoCapitalize="words"
+                      editable={!submitting}
+                    />
+                  </View>
+                </View>
+
+                <View style={[styles.row, width < 700 && styles.rowStacked]}>
+                  <View style={styles.rowField}>
+                    <FormInput
+                      label="Minimum experience (years) *"
+                      value={values.experience_min_years}
+                      onChangeText={(value) =>
+                        updateField('experience_min_years', value)
+                      }
+                      error={errors.experience_min_years}
+                      placeholder="e.g. 2"
+                      keyboardType="decimal-pad"
+                      editable={!submitting}
+                    />
+                  </View>
+                  <View style={styles.rowField}>
+                    <FormInput
+                      label="Maximum experience (years) *"
+                      value={values.experience_max_years}
+                      onChangeText={(value) =>
+                        updateField('experience_max_years', value)
+                      }
+                      error={errors.experience_max_years}
+                      placeholder="e.g. 5"
+                      keyboardType="decimal-pad"
+                      editable={!submitting}
+                    />
+                  </View>
                 </View>
 
                 <SelectField
@@ -618,13 +632,14 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.five,
+    paddingVertical: Spacing.four,
+    paddingBottom: Spacing.four,
   },
   content: {
     width: '100%',
-    maxWidth: 720,
+    maxWidth: 1100,
     alignSelf: 'center',
-    gap: Spacing.four,
+    gap: Spacing.three,
   },
   heading: {
     gap: Spacing.two,
@@ -650,9 +665,10 @@ const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
     borderRadius: 18,
-    padding: Spacing.four,
-    gap: Spacing.four,
+    padding: Spacing.three,
+    gap: Spacing.three,
     elevation: 2,
+    overflow: 'visible',
   },
   cardHeading: {
     gap: Spacing.one,
@@ -666,13 +682,16 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   field: {
+    minWidth: 0,
+    gap: Spacing.one,
+  },
+  rowField: {
     flex: 1,
     minWidth: 0,
-    gap: Spacing.two,
   },
   row: {
     flexDirection: 'row',
-    gap: Spacing.three,
+    gap: Spacing.two,
   },
   rowStacked: {
     flexDirection: 'column',
@@ -685,8 +704,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   multilineInput: {
-    minHeight: 124,
+    height: 160,
+    minHeight: 160,
+    flexGrow: 0,
+    flexShrink: 0,
     paddingTop: Spacing.three,
+    paddingBottom: Spacing.three,
   },
   selectTrigger: {
     minHeight: 50,
@@ -728,11 +751,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 16,
     padding: Spacing.two,
-    elevation: 12,
-    shadowColor: '#000000',
-    shadowOpacity: 0.2,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
+    boxShadow: '0px 8px 18px rgba(0, 0, 0, 0.2)',
   },
   dropdownTitle: {
     paddingHorizontal: Spacing.two,
@@ -755,6 +774,8 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     minHeight: 52,
+    flexShrink: 0,
+    marginTop: Spacing.one,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 10,

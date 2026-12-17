@@ -540,7 +540,7 @@ export default function EditUserScreen() {
       </View>
 
       <Pressable
-        onPress={() => router.back()}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         disabled={saving}
         style={styles.cancelButton}
       >

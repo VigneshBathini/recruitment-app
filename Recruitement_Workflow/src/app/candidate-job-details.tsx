@@ -64,7 +64,7 @@ export default function CandidateJobDetailsScreen() {
   return (
     <ScrollView contentContainerStyle={[styles.content, { backgroundColor: theme.background }]}>
       <View style={styles.page}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backLink}>
+        <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={styles.backLink}>
           <Text style={[styles.backText, { color: theme.primary }]}>← Back to jobs</Text>
         </Pressable>
         {loading ? <View style={styles.state}><ActivityIndicator size="large" color={theme.primary} /><Text style={{ color: theme.textSecondary }}>Loading job details…</Text></View> : errorMessage ? (

@@ -753,11 +753,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: Spacing.four,
     gap: Spacing.three,
-    elevation: 12,
-    shadowColor: '#000000',
-    shadowOpacity: 0.2,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
+    boxShadow: '0px 8px 18px rgba(0, 0, 0, 0.2)',
   },
   editModalCard: {
     maxWidth: 720,

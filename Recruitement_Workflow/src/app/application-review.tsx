@@ -18,7 +18,7 @@ export default function ApplicationReviewQueue() {
   }, []);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
   return <ScrollView contentContainerStyle={[styles.page, { backgroundColor: theme.background }]}>
-    <Pressable onPress={() => router.back()}><Text style={{ color: theme.primary, fontWeight: '700' }}>← Dashboard</Text></Pressable>
+    <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}><Text style={{ color: theme.primary, fontWeight: '700' }}>← Dashboard</Text></Pressable>
     <Text style={[styles.title, { color: theme.text }]}>Application review</Text>
     <Text style={{ color: theme.textSecondary }}>Shortlisted applications with completed interviews.</Text>
     {loading ? <ActivityIndicator color={theme.primary} /> : error ? <Text style={styles.error}>{error}</Text> : items.length === 0 ? <Text style={{ color: theme.textSecondary }}>No applications are awaiting review.</Text> : items.map((item) => <Pressable key={item.id} onPress={() => router.push({ pathname: '/application-review-details', params: { applicationId: String(item.id) } } as never)} style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>

@@ -81,7 +81,7 @@ export default function InterviewDetails() {
 
   return (
     <ScrollView contentContainerStyle={[styles.page, { backgroundColor: theme.background }]}>
-      <Pressable onPress={() => router.back()}><Text style={{ color: theme.primary }}>Back</Text></Pressable>
+      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}><Text style={{ color: theme.primary }}>Back</Text></Pressable>
       {item && <>
         <Text style={[styles.title, { color: theme.text }]}>{item.title}</Text>
         <Text style={{ color: theme.text }}>{item.candidate_first_name} {item.candidate_last_name ?? ''} · {item.job_title}</Text>

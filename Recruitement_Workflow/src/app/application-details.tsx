@@ -4,12 +4,13 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { isAxiosError } from 'axios';
 import { useTheme } from '@/hooks/use-theme';
 import { showAppAlert } from '@/components/app-alert';
+import { formatTimestampIST } from '@/utils/date-time';
 import { getCurrentOrganizationUser } from '@/services/auth.service';
 import { accessApplicationResume, getApplicationDetails, moveApplicationStage, rejectApplication, shortlistApplication, withdrawManagedApplication, type ManagedApplication } from '@/services/application-management.service';
 
 const stageOptions = ['SCREENING', 'PHONE_SCREEN', 'TECHNICAL_INTERVIEW', 'HR_INTERVIEW', 'OFFER'];
 const label = (value: string) => value.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
-const displayDate = (value: string) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString(); };
+const displayDate = formatTimestampIST;
 
 export default function ApplicationDetailsScreen() {
   const theme = useTheme();
@@ -82,7 +83,7 @@ export default function ApplicationDetailsScreen() {
   return (
     <ScrollView contentContainerStyle={[styles.content, { backgroundColor: theme.background }]}>
       <View style={styles.page}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}><Text style={[styles.back, { color: theme.primary }]}>← Back to applications</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}><Text style={[styles.back, { color: theme.primary }]}>← Back to applications</Text></Pressable>
         {loading ? <View style={styles.state}><ActivityIndicator size="large" color={theme.primary} /><Text style={{ color: theme.textSecondary }}>Loading application…</Text></View> : error && !application ? (
           <View style={[styles.card, card]}><Text style={[styles.error, { color: theme.danger }]}>{error}</Text><Pressable accessibilityRole="button" onPress={() => void load()} style={[styles.button, { backgroundColor: theme.primary }]}><Text style={[styles.buttonText, { color: theme.primaryText }]}>Try again</Text></Pressable></View>
         ) : application ? <>

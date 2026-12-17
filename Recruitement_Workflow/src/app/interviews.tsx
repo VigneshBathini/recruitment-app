@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react';
+import { createElement, useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -32,6 +33,7 @@ export default function Interviews() {
   const [type, setType] = useState<(typeof interviewTypes)[number]>('VIDEO');
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
+  const [time, setTime] = useState('');
   const [duration, setDuration] = useState('30');
   const [url, setUrl] = useState('');
   const [location, setLocation] = useState('');
@@ -58,13 +60,13 @@ export default function Interviews() {
     setSuccess('');
     const applicationId = Number(app.trim());
     const durationMinutes = Number(duration.trim());
-    const scheduledAt = new Date(date.trim());
+    const scheduledAt = new Date(`${date.trim()}T${time.trim()}`);
     const panelIds = panel.split(',').map((value) => Number(value.trim())).filter((value) => Number.isSafeInteger(value) && value > 0);
 
     const validationError = firstValidationError(
       (!Number.isSafeInteger(applicationId) || applicationId < 1) && 'Enter a valid shortlisted application ID.',
       !title.trim() && 'Enter an interview title.',
-      (!date.trim() || Number.isNaN(scheduledAt.getTime())) && 'Enter a valid date and time, for example 2026-12-15T10:30:00+05:30.',
+      (!date.trim() || !time.trim() || Number.isNaN(scheduledAt.getTime())) && 'Choose a valid interview date and time.',
       (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 1440) && 'Duration must be between 1 and 1440 minutes.',
       !panelIds.length && 'Enter at least one active interviewer user ID.',
       (type === 'VIDEO' && !!url.trim() && !/^https?:\/\//i.test(url.trim())) && 'Meeting URL must start with http:// or https://.',
@@ -84,7 +86,7 @@ export default function Interviews() {
         location: location.trim() || undefined,
         panel_member_ids: panelIds,
       });
-      setApp(''); setTitle(''); setDate(''); setUrl(''); setLocation(''); setPanel('');
+      setApp(''); setTitle(''); setDate(''); setTime(''); setUrl(''); setLocation(''); setPanel('');
       setSuccess('Interview scheduled successfully.');
       await load();
     } catch (cause) {
@@ -110,6 +112,30 @@ export default function Interviews() {
         style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]}
       />
       {options.helper ? <Text style={[styles.helper, { color: theme.textSecondary }]}>{options.helper}</Text> : null}
+    </View>;
+  }
+
+  function dateTimeField(label: string, kind: 'date' | 'time', value: string, onChangeText: (value: string) => void) {
+    const style = [styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }];
+    return <View style={[styles.field, compact && styles.fullField]} key={label}>
+      <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
+      {Platform.OS === 'web'
+        ? createElement('input', {
+            type: kind,
+            value,
+            disabled: saving,
+            onChange: (event) => onChangeText(event.currentTarget.value),
+            style: { height: 48, width: '100%', boxSizing: 'border-box', border: `1px solid ${theme.border}`, borderRadius: 11, padding: '0 13px', fontSize: 14, color: theme.text, backgroundColor: theme.background, fontFamily: 'inherit' },
+          })
+        : <TextInput
+            accessibilityLabel={label}
+            value={value}
+            onChangeText={onChangeText}
+            placeholder={kind === 'date' ? 'YYYY-MM-DD' : 'HH:MM'}
+            placeholderTextColor={theme.textSecondary}
+            editable={!saving}
+            style={style}
+          />}
     </View>;
   }
 
@@ -145,7 +171,8 @@ export default function Interviews() {
               </Pressable>;
             })}</View>
           </View>
-          {field('Date and time', date, setDate, '2026-12-15T10:30:00+05:30', { helper: 'Use ISO 8601 and include your time zone offset.' })}
+          {dateTimeField('Interview date', 'date', date, setDate)}
+          {dateTimeField('Interview time', 'time', time, setTime)}
           {field('Duration (minutes)', duration, setDuration, '30', { keyboardType: 'numeric' })}
           {field('Interviewer user IDs', panel, setPanel, 'e.g. 12, 18', { helper: 'Separate multiple active interviewer IDs with commas.', keyboardType: 'numeric' })}
           {type === 'VIDEO' ? field('Meeting link (optional)', url, setUrl, 'https://meet.example.com/…', { helper: 'Add a secure video meeting URL.', autoCapitalize: 'none' }) : null}

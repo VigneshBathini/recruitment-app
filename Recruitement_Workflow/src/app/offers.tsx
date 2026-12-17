@@ -38,7 +38,7 @@ export default function OffersScreen() {
   const visibleOffers = permissions.includes('offer.approve') && !permissions.includes('offer.manage') ? offers.filter((offer) => offer.status === 'PENDING_APPROVAL') : offers;
   const filteredOffers = statusFilter === 'ALL' ? visibleOffers : visibleOffers.filter((offer) => offer.status === statusFilter);
   return <ThemedView style={styles.screen}><ScrollView contentContainerStyle={styles.content}><View style={styles.page}>
-    <JobPageHeader title="Offer management" subtitle="Prepare offers for selected candidates, route them for approval, and track candidate responses." onBack={() => router.back()} />
+    <JobPageHeader title="Offer management" subtitle="Prepare offers for selected candidates, route them for approval, and track candidate responses." onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
     <JobState loading={loading} error={!loading && error ? error : undefined} onRetry={() => void load()} />
     {!loading && !error ? <>
       {permissions.includes('offer.manage') ? <View style={[styles.summary, { backgroundColor: theme.primaryMuted }]}><View style={{ flex: 1, gap: 6 }}><ThemedText style={styles.summaryTitle}>Selected candidates</ThemedText><ThemedText style={{ color: theme.textSecondary, lineHeight: 20 }}>Create an offer for a selected candidate who does not have an active offer. Rejected offers can be revised from their offer record.</ThemedText></View><ThemedText style={{ color: theme.primary, fontWeight: '800' }}>{selectedCandidates.length} ready</ThemedText></View> : null}

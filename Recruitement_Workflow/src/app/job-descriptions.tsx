@@ -38,7 +38,7 @@ export default function JobDescriptionsScreen() {
   const wide = width >= 760;
   return <ThemedView style={styles.screen}><ScrollView contentContainerStyle={styles.content}>
     <View style={styles.page}>
-      <JobPageHeader title="Job descriptions" subtitle="Create, review, and publish approved hiring content." onBack={() => router.back()} />
+      <JobPageHeader title="Job descriptions" subtitle="Create, review, and publish approved hiring content." onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       {permissions.includes('job.manage') ? <View style={[styles.intro, { backgroundColor: theme.primaryMuted }]}><View style={styles.introCopy}><ThemedText style={styles.introTitle}>Build from an approved requirement</ThemedText><ThemedText style={[styles.introText, { color: theme.textSecondary }]}>Each approved requirement can have one JD draft. Edit it, then send it through your organization’s approval workflow.</ThemedText></View><ThemedText style={[styles.count, { color: theme.primary }]}>{requirements.length} ready</ThemedText></View> : null}
       {!canLoad ? <JobState empty="Your role does not have permission to view job descriptions." /> : <>
         <JobState loading={loading} error={!loading && error ? error : undefined} onRetry={() => void load()} />
