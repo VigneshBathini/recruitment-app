@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { Alert } from '@/components/app-alert';
-import { Picker } from '@react-native-picker/picker';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import axios from 'axios';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { JobButton, JobPageHeader, JobState, JobStatusBadge, jobCardStyle } from '@/components/job-management-ui';
+import { ManagementSelect } from '@/components/management-select';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { reportValidationError } from '@/utils/validation';
@@ -86,12 +86,7 @@ export default function JobDescriptionDetailsScreen() {
             </View>
             {workflows.length ? <View style={[styles.workflowPanel, { borderColor: theme.border, backgroundColor: theme.background }]}>
               <ThemedText style={styles.fieldLabel}>Approval workflow</ThemedText>
-              <View style={[styles.pickerWrap, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
-                <Picker selectedValue={selectedWorkflow} onValueChange={(value) => setSelectedWorkflow(String(value))} style={[styles.workflowPicker, { color: theme.text, backgroundColor: theme.backgroundElement }]}>
-                  <Picker.Item label="Select workflow" value="" />
-                  {workflows.map((workflow) => <Picker.Item key={workflow.id} label={workflow.name} value={String(workflow.id)} />)}
-                </Picker>
-              </View>
+              <ManagementSelect label="Approval workflow" value={selectedWorkflow} placeholder="Select an active workflow" options={workflows.map((workflow) => ({ label: workflow.name, value: String(workflow.id) }))} onChange={setSelectedWorkflow} />
               <View style={styles.workflowSubmit}>
                 <JobButton label={saving ? 'Submitting…' : 'Submit for approval'} disabled={saving || !workflows.length} onPress={submit} />
               </View>

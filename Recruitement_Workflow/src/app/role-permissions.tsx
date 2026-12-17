@@ -12,6 +12,7 @@ import { Alert } from '@/components/app-alert';
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
+import { ManagementSelect } from '@/components/management-select';
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import api from "@/services/api";
@@ -53,7 +54,6 @@ export default function RolePermissionsScreen() {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [organizationId, setOrganizationId] = useState<number | null>(null);
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
-  const [showOrganizations, setShowOrganizations] = useState(false);
 
   const loadRolePermissions = useCallback(async (roleId: number) => {
     const response = await api.get<ApiResponse<Permission[]>>(
@@ -160,9 +160,10 @@ export default function RolePermissionsScreen() {
       );
     } catch (error) {
       console.error("Failed to save role permissions:", error);
+      const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
       Alert.alert(
         "Save Failed",
-        "Unable to update permissions. Please try again."
+        message ?? "Unable to update permissions. Please try again."
       );
     } finally {
       setSaving(false);
@@ -213,18 +214,7 @@ export default function RolePermissionsScreen() {
                     <ThemedText style={[styles.description, { color: theme.textSecondary }]}>Choose an organization</ThemedText>
                   </View>
                 </View>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: showOrganizations }} onPress={() => setShowOrganizations((value) => !value)} style={[styles.organizationSelector, { borderColor: showOrganizations ? theme.primary : theme.border, backgroundColor: theme.background }]}>
-                  <View style={[styles.organizationMark, { backgroundColor: theme.primaryMuted }]}><ThemedText style={[styles.organizationMarkText, { color: theme.primary }]}>O</ThemedText></View>
-                  <ThemedText style={styles.organizationSelected} numberOfLines={1}>{organizations.find((item) => item.id === organizationId)?.name ?? "Choose an organization"}</ThemedText>
-                  <ThemedText style={[styles.organizationChevron, { color: theme.primary }]}>{showOrganizations ? '-' : '+'}</ThemedText>
-                </Pressable>
-                {showOrganizations && <View style={[styles.organizationOptions, { borderColor: theme.border }]}>{organizations.map((organization) => {
-                  const selected = organization.id === organizationId;
-                  return <Pressable key={organization.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => { setShowOrganizations(false); setOrganizationId(organization.id); }} style={[styles.organizationOption, { backgroundColor: selected ? theme.primaryMuted : theme.backgroundElement }]}>
-                    <ThemedText style={{ color: selected ? theme.primary : theme.text }}>{organization.name}</ThemedText>
-                    {selected && <ThemedText style={[styles.selectedLabel, { color: theme.primary }]}>Selected</ThemedText>}
-                  </Pressable>;
-                })}</View>}
+                <ManagementSelect label="Organization" value={organizationId === null ? '' : String(organizationId)} placeholder="Choose an organization" options={organizations.map((organization) => ({ label: organization.name, value: String(organization.id), description: organization.slug }))} onChange={(value) => setOrganizationId(Number(value))} emptyMessage="No organizations match that search." />
               </ThemedView>
             )}
             <View style={styles.sectionHeading}>

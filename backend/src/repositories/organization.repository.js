@@ -37,6 +37,18 @@ export async function createOrganization(data) {
        SELECT ?, ?, id FROM permissions`,
       [organizationId, roleId]
     );
+    await connection.execute(
+      `INSERT IGNORE INTO organization_role_permissions (organization_id, role_id, permission_id)
+       SELECT ?, r.id, p.id
+       FROM organization_roles available
+       JOIN roles r ON r.id = available.role_id
+       JOIN permissions p ON
+         (r.name = 'Interviewer' AND p.name IN ('interview.view', 'interview.feedback')) OR
+         (r.name = 'Recruiter' AND p.name IN ('interview.view', 'interview.manage')) OR
+         (LOWER(TRIM(r.name)) LIKE '%hiring manager%' AND p.name = 'offer.approve')
+       WHERE available.organization_id = ?`,
+      [organizationId, organizationId]
+    );
     const [rows] = await connection.execute(
       `SELECT id, name, slug, email, is_active, created_at FROM organizations WHERE id = ?`,
       [organizationId]

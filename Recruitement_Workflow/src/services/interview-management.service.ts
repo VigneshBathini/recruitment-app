@@ -1,6 +1,11 @@
 import api from '@/services/api';
-export type Interview = { id:number; application_id:number; interview_type:string; title:string; scheduled_at:string; duration_minutes:number; meeting_url:string|null; location:string|null; status:string; candidate_first_name:string; candidate_last_name:string|null; job_title:string; panel_members:{id:number;first_name:string;last_name:string|null;email:string}[]; feedback:{id:number;interviewer_id:number;rating:number;recommendation:string;strengths:string|null;weaknesses:string|null;comments:string|null}[] };
+export type Interview = { id:number; application_id:number; interview_type:string; title:string; scheduled_at:string; duration_minutes:number; meeting_url:string|null; location:string|null; status:string; candidate_first_name:string; candidate_last_name:string|null; job_title:string; panel_members:{id:number;first_name:string;last_name:string|null;email:string}[]; feedback:{id:number;interviewer_id:number;interviewer_first_name:string;interviewer_last_name:string|null;rating:number;recommendation:string;strengths:string|null;weaknesses:string|null;comments:string|null}[] };
+export type InterviewSchedulingOptions = {
+  applications: { id: number; first_name: string; last_name: string | null; email: string; job_title: string }[];
+  interviewers: { id: number; first_name: string; last_name: string | null; email: string }[];
+};
 export async function getInterviews(){const r=await api.get<{data:Interview[]}>('/interviews');return r.data.data;}
+export async function getInterviewSchedulingOptions(){const r=await api.get<{data:InterviewSchedulingOptions}>('/interviews/scheduling-options');return r.data.data;}
 export async function getInterview(id:number){const r=await api.get<{data:Interview}>(`/interviews/${id}`);return r.data.data;}
 export type InterviewHistoryItem = { id: number; action: string; field_name: string | null; previous_value: string | null; new_value: string | null; actor_type: string; actor_name: string | null; created_at: string };
 export async function getInterviewHistory(id:number){const r=await api.get<{data:InterviewHistoryItem[]}>(`/interviews/${id}/history`);return r.data.data;}

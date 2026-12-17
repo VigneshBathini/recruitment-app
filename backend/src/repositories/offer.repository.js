@@ -41,10 +41,14 @@ export async function getOfferById(id, organizationId) {
 
 export async function getOfferApprovalHistory(id, organizationId) {
   const [requests] = await pool.execute(
-    `SELECT ar.id, ar.approval_workflow_id, ar.status, ar.current_step, ar.requested_by,
-       ar.completed_at, ar.created_at, ar.updated_at, aw.name AS workflow_name
+      `SELECT ar.id, ar.approval_workflow_id, ar.status, ar.current_step, ar.requested_by,
+       ar.completed_at, ar.created_at, ar.updated_at, aw.name AS workflow_name,
+       current_step.approver_role_id AS current_step_role_id
      FROM approval_requests ar
      JOIN approval_workflows aw ON aw.id = ar.approval_workflow_id
+       LEFT JOIN approval_workflow_steps current_step
+         ON current_step.approval_workflow_id = ar.approval_workflow_id
+         AND current_step.step_order = ar.current_step
      WHERE ar.organization_id = ? AND ar.entity_type = 'OFFER' AND ar.entity_id = ?
      ORDER BY ar.created_at DESC, ar.id DESC`,
     [organizationId, id],
@@ -130,7 +134,7 @@ export async function updateOffer(id, organizationId, terms) {
       const error = new Error("Only DRAFT or REJECTED offers can be edited"); error.statusCode = 409; throw error;
     }
     const merged = { ...offer, ...terms };
-    if (new Date(merged.expiry_date) <= new Date(merged.start_date)) {
+    if (merged.expiry_date && new Date(merged.expiry_date) <= new Date(merged.start_date)) {
       const error = new Error("expiry_date must be later than start_date"); error.statusCode = 400; throw error;
     }
     await connection.execute(

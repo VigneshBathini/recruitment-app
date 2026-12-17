@@ -24,6 +24,7 @@ import api from "@/services/api";
 import { getCurrentOrganizationUser } from '@/services/auth.service';
 import { getAccountType } from '@/services/token.service';
 import { useTheme } from '@/hooks/use-theme';
+import { ManagementSelect } from '@/components/management-select';
 
 type Role = {
   id: number;
@@ -39,6 +40,7 @@ type Department = {
 type Option = {
   label: string;
   value: number | null;
+  description?: string;
 };
 
 type DropdownColors = {
@@ -64,101 +66,12 @@ function CustomDropdown({
   onChange: (value: number | null) => void;
   colors: DropdownColors;
 }) {
-  const [open, setOpen] = useState(false);
-
-  const selectedOption = options.find(
-    option => option.value === value,
-  );
-
   return (
     <View style={styles.fieldContainer}>
       <Text style={[styles.label, { color: colors.text }]}>
         {label}
       </Text>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(previous => !previous)}
-        style={[
-          styles.dropdownTrigger,
-          {
-            backgroundColor: colors.inputBackground,
-            borderColor: colors.border,
-          },
-        ]}
-      >
-        <Text
-          style={{
-            color: selectedOption
-              ? colors.text
-              : colors.secondaryText,
-            flex: 1,
-          }}
-        >
-          {selectedOption?.label ?? placeholder}
-        </Text>
-
-        <Text style={{ color: colors.text }}>
-          {open ? '▲' : '▼'}
-        </Text>
-      </Pressable>
-
-      {open && (
-        <View
-          style={[
-            styles.dropdownMenu,
-            {
-              backgroundColor: colors.inputBackground,
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          <ScrollView
-            nestedScrollEnabled
-            keyboardShouldPersistTaps="handled"
-            style={styles.dropdownScroll}
-          >
-            {options.map(option => {
-              const selected = option.value === value;
-
-              return (
-                <Pressable
-                  key={String(option.value)}
-                  onPress={() => {
-                    onChange(option.value);
-                    setOpen(false);
-                  }}
-                  style={({ pressed }) => [
-                    styles.dropdownOption,
-                    selected && {
-                      backgroundColor:
-                        colors.selectedBackground,
-                    },
-                    pressed && { opacity: 0.7 },
-                  ]}
-                >
-                  <Text
-                    style={{
-                      color: colors.text,
-                      fontWeight: selected ? '600' : '400',
-                      flex: 1,
-                    }}
-                  >
-                    {option.label}
-                  </Text>
-
-                  {selected && (
-                    <Text style={{ color: colors.text }}>
-                      ✓
-                    </Text>
-                  )}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-      )}
+      <ManagementSelect label={label.replace(/\s\*$/, '')} placeholder={placeholder} value={value == null ? '' : String(value)} options={options.map((option) => ({ label: option.label, value: option.value == null ? '' : String(option.value), description: option.description }))} onChange={(next) => onChange(next ? Number(next) : null)} />
     </View>
   );
 }
@@ -499,6 +412,7 @@ export default function EditUserScreen() {
   .map(role => ({
     label: role.name,
     value: role.id,
+    description: role.description ?? undefined,
   }))}
         value={roleId}
         onChange={setRoleId}

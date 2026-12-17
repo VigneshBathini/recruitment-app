@@ -61,7 +61,16 @@ async function offerWithHistory(id, organizationId) {
 }
 
 export async function listOffersService(query, user) {
-  const offers = await listOffers({ organizationId: user.organization_id, ...parseListQuery(query) });
+  const permissions = await getPermissionsByRoleId(user.organization_id, user.role_id);
+  const canViewAllOffers = permissions.some((permission) => permission.name === "offer.view");
+  const canApproveOffers = permissions.some((permission) => permission.name === "offer.approve");
+  if (!canViewAllOffers && !canApproveOffers) throw serviceError("Missing required permission: offer.view or offer.approve", 403);
+  const filters = parseListQuery(query);
+  const offers = await listOffers({
+    organizationId: user.organization_id,
+    ...filters,
+    ...(!canViewAllOffers ? { status: "PENDING_APPROVAL" } : {}),
+  });
   return offers.map(effectiveStatus);
 }
 

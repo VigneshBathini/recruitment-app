@@ -27,9 +27,16 @@ export type OnboardingDashboard = {
   total: number; onboarding_by_status: Record<string, number>;
   tasks_by_status: Record<string, number>; documents_by_review_status: Record<string, number>;
 };
+export type OnboardingOptions = {
+  accepted_offers: { id: number; application_id: number; annual_ctc: string | number; currency: string; employment_type: string; start_date: string; candidate_first_name: string; candidate_last_name: string | null; candidate_email: string; job_title: string }[];
+  employees: { id: number; first_name: string; last_name: string | null; email: string }[];
+};
 
 export async function getOnboardingDashboard() {
   return (await api.get<ApiResponse<OnboardingDashboard>>('/onboarding/dashboard')).data.data;
+}
+export async function getOnboardingOptions() {
+  return (await api.get<ApiResponse<OnboardingOptions>>('/onboarding/options')).data.data;
 }
 export async function getOnboardingRecords(params: { search?: string; status?: string } = {}) {
   return (await api.get<ApiResponse<OnboardingRecord[]>>('/onboarding', { params })).data.data;

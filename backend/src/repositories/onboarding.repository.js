@@ -39,6 +39,33 @@ export async function getOnboardingDashboard(organizationId) {
   };
 }
 
+export async function getOnboardingOptions(organizationId) {
+  const [acceptedOffers] = await pool.execute(
+    `SELECT o.id, o.application_id, o.annual_ctc, o.currency, o.employment_type, o.start_date,
+       c.first_name AS candidate_first_name, c.last_name AS candidate_last_name,
+       c.email AS candidate_email, j.title AS job_title
+     FROM offers o
+     JOIN applications a ON a.id = o.application_id AND a.organization_id = o.organization_id
+     JOIN candidates c ON c.id = a.candidate_id AND c.organization_id = a.organization_id
+     JOIN jobs j ON j.id = a.job_id AND j.organization_id = a.organization_id
+     WHERE o.organization_id = ? AND o.status = 'ACCEPTED'
+       AND NOT EXISTS (SELECT 1 FROM onboarding_records ob
+         WHERE ob.organization_id = o.organization_id AND ob.offer_id = o.id)
+     ORDER BY c.first_name, c.last_name, o.id DESC`,
+    [organizationId],
+  );
+  const [employees] = await pool.execute(
+    `SELECT DISTINCT u.id, u.first_name, u.last_name, u.email
+     FROM users u
+     JOIN organization_role_permissions orp ON orp.organization_id = u.organization_id AND orp.role_id = u.role_id
+     JOIN permissions p ON p.id = orp.permission_id AND p.name = 'onboarding.manage'
+     WHERE u.organization_id = ? AND u.is_active = 1
+     ORDER BY u.first_name, u.last_name`,
+    [organizationId],
+  );
+  return { accepted_offers: acceptedOffers, employees };
+}
+
 export async function listOnboardingRecords({ organizationId, search, status, candidateId }) {
   const filters = ["ob.organization_id = ?"];
   const values = [organizationId];

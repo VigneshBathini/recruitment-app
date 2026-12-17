@@ -44,7 +44,7 @@ export async function listApplications({ organizationId, search, status, stage, 
   const [rows] = await pool.execute(
     `SELECT a.id, a.job_id, j.title AS job_title, j.jd_content, a.resume_url, a.candidate_id,
        c.first_name, c.last_name, c.email, a.status, a.current_stage,
-       a.applied_at, a.updated_at
+       a.decision, a.applied_at, a.updated_at
      FROM applications a
      INNER JOIN candidates c ON c.id = a.candidate_id AND c.organization_id = a.organization_id
      INNER JOIN jobs j ON j.id = a.job_id AND j.organization_id = a.organization_id

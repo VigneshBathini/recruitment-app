@@ -9,6 +9,8 @@ const ORGANIZATION_CONTEXT_KEY = "recruitment_organization_context";
 
 export type OrganizationContext = {
   id: number;
+  user_id?: number;
+  role_id?: number;
   name: string;
   slug: string;
   role_name: string;

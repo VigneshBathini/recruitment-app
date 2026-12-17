@@ -214,9 +214,12 @@ export async function getApprovalRequest(id, organizationId) {
     `SELECT ar.id, ar.approval_workflow_id, ar.organization_id, ar.entity_type,
        ar.entity_id, ar.current_step, ar.status, ar.requested_by,
        ar.completed_at, ar.created_at, ar.updated_at,
-       aw.name AS workflow_name
+       aw.name AS workflow_name, current_step.approver_role_id AS current_step_role_id
      FROM approval_requests ar
      INNER JOIN approval_workflows aw ON aw.id = ar.approval_workflow_id
+     LEFT JOIN approval_workflow_steps current_step
+       ON current_step.approval_workflow_id = ar.approval_workflow_id
+       AND current_step.step_order = ar.current_step
      WHERE ar.id = ? AND ar.organization_id = ? LIMIT 1`,
     [id, organizationId]
   );
@@ -280,7 +283,15 @@ export async function decideApprovalRequest({ requestId, organizationId, userId,
       error.statusCode = 409;
       throw error;
     }
-    if (Number(request.requested_by) === Number(userId)) {
+    let hiringManagerOfferOverride = false;
+    if (request.entity_type === "OFFER") {
+      const [actorRoles] = await connection.execute(
+        `SELECT LOWER(TRIM(name)) AS role_name FROM roles WHERE id = ? LIMIT 1`,
+        [roleId],
+      );
+      hiringManagerOfferOverride = actorRoles[0]?.role_name?.includes("hiring manager") ?? false;
+    }
+    if (Number(request.requested_by) === Number(userId) && !hiringManagerOfferOverride) {
       const error = new Error("You cannot approve or reject your own request");
       error.statusCode = 403;
       throw error;
@@ -296,7 +307,7 @@ export async function decideApprovalRequest({ requestId, organizationId, userId,
       error.statusCode = 409;
       throw error;
     }
-    if (steps[0].approver_role_id == null || Number(steps[0].approver_role_id) !== Number(roleId)) {
+    if ((steps[0].approver_role_id == null || Number(steps[0].approver_role_id) !== Number(roleId)) && !hiringManagerOfferOverride) {
       const error = new Error("Your role cannot decide this approval step");
       error.statusCode = 403;
       throw error;

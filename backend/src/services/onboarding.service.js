@@ -3,6 +3,7 @@ import {
   createCandidateDocument, createOnboardingRecord, createOnboardingTask,
   completeOnboardingAndHire,
   getOnboardingDashboard, getOnboardingDocumentStorage, getOnboardingRecord,
+  getOnboardingOptions,
   listOnboardingDocuments, listOnboardingHistory, listOnboardingRecords, listOnboardingTasks,
   reviewCandidateDocument, updateOnboardingRecord, updateOnboardingTask,
 } from "../repositories/onboarding.repository.js";
@@ -30,6 +31,10 @@ function parseListQuery(query) {
 
 export async function getOnboardingDashboardService(user) {
   return getOnboardingDashboard(user.organization_id);
+}
+
+export async function getOnboardingOptionsService(user) {
+  return getOnboardingOptions(user.organization_id);
 }
 
 export async function listOnboardingService(query, user) {

@@ -13,6 +13,7 @@ import axios from 'axios';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ManagementSelect } from '@/components/management-select';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { reportValidationError } from '@/utils/validation';
@@ -50,7 +51,6 @@ export default function DepartmentsScreen() {
   const [description, setDescription] = useState('');
 
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [showOrganizations, setShowOrganizations] = useState(false);
 
   const [loadingOrganizations, setLoadingOrganizations] = useState(true);
   const [loadingDepartments, setLoadingDepartments] = useState(false);
@@ -255,50 +255,7 @@ export default function DepartmentsScreen() {
           ) : !isPlatformAdmin ? (
             <ThemedText>{selectedOrganization?.name ?? organizations[0].name}</ThemedText>
           ) : (
-            <>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setShowOrganizations((value) => !value)}
-                style={[
-                  styles.selector,
-                  { borderColor: theme.border },
-                ]}
-              >
-                <ThemedText>
-                  {selectedOrganization?.name ?? 'Select organization'}
-                </ThemedText>
-                <ThemedText>{showOrganizations ? '▲' : '▼'}</ThemedText>
-              </Pressable>
-
-              {showOrganizations && (
-                <View
-                  style={[
-                    styles.dropdown,
-                    { borderColor: theme.border },
-                  ]}
-                >
-                  {organizations.map((organization) => (
-                    <Pressable
-                      key={organization.id}
-                      onPress={() => {
-                        setSelectedOrganizationId(organization.id);
-                        setShowOrganizations(false);
-                        resetForm();
-                        setError('');
-                      }}
-                      style={styles.dropdownItem}
-                    >
-                      <ThemedText>
-                        {organization.name}
-                        {organization.id === selectedOrganizationId
-                          ? '  ✓'
-                          : ''}
-                      </ThemedText>
-                    </Pressable>
-                  ))}
-                </View>
-              )}
-            </>
+            <ManagementSelect label="Organization" placeholder="Select an organization" value={selectedOrganizationId === null ? '' : String(selectedOrganizationId)} options={organizations.map((organization) => ({ label: organization.name, value: String(organization.id), description: organization.slug }))} onChange={(value) => { setSelectedOrganizationId(Number(value)); resetForm(); setError(''); }} emptyMessage="No organizations match that search." />
           )}
         </ThemedView>
 

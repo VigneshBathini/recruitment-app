@@ -8,5 +8,19 @@ WHERE NOT EXISTS (SELECT 1 FROM permissions WHERE name='interview.manage');
 INSERT INTO permissions (name, description)
 SELECT 'interview.feedback', 'Submit feedback for assigned interviews'
 WHERE NOT EXISTS (SELECT 1 FROM permissions WHERE name='interview.feedback');
--- Grant interview.view and interview.feedback to Interviewer; grant interview.view and interview.manage to Recruiter
--- through the existing Role & Permissions UI for each organization.
+
+-- Make the permissions available to existing organizations and add the intended
+-- least-privilege defaults to their interviewer and recruiter roles.
+INSERT IGNORE INTO organization_permissions (organization_id, permission_id)
+SELECT o.id, p.id
+FROM organizations o
+CROSS JOIN permissions p
+WHERE p.name IN ('interview.view', 'interview.manage', 'interview.feedback');
+
+INSERT IGNORE INTO organization_role_permissions (organization_id, role_id, permission_id)
+SELECT available.organization_id, r.id, p.id
+FROM organization_roles available
+JOIN roles r ON r.id = available.role_id
+JOIN permissions p ON
+  (r.name = 'Interviewer' AND p.name IN ('interview.view', 'interview.feedback')) OR
+  (r.name = 'Recruiter' AND p.name IN ('interview.view', 'interview.manage'));

@@ -67,6 +67,8 @@ export async function getCurrentOrganizationUser(): Promise<OrganizationContext>
   }
   const context: OrganizationContext = {
   id: user.organization_id,
+  user_id: user.id,
+  role_id: user.role_id,
   name: user.organization_name ?? user.organization_slug,
   slug: user.organization_slug,
   role_name: user.role_name,

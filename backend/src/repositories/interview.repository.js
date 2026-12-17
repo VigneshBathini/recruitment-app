@@ -104,7 +104,7 @@ export async function getInterview(id, orgId, userId, interviewerOnly = false) {
   );
   const [feedback] = await pool.execute(
     `SELECT f.id, f.interviewer_id, f.rating, f.recommendation, f.strengths, f.weaknesses, f.comments,
-       u.first_name, u.last_name
+       u.first_name AS interviewer_first_name, u.last_name AS interviewer_last_name
      FROM interview_feedback f
      JOIN interviews i ON i.id = f.interview_id
      JOIN applications a ON a.id = i.application_id AND a.organization_id = ?
@@ -123,6 +123,27 @@ export async function getActiveInterviewers(orgId, ids) {
     [orgId, ...ids],
   );
   return rows.map((row) => Number(row.id));
+}
+
+export async function getInterviewSchedulingOptions(orgId) {
+  const [applications] = await pool.execute(
+    `SELECT a.id, c.first_name, c.last_name, c.email, j.title AS job_title
+     FROM applications a
+     JOIN candidates c ON c.id = a.candidate_id AND c.organization_id = a.organization_id
+     JOIN jobs j ON j.id = a.job_id AND j.organization_id = a.organization_id
+     WHERE a.organization_id = ? AND a.status = 'SHORTLISTED'
+     ORDER BY c.first_name, c.last_name, a.id DESC`,
+    [orgId],
+  );
+  const [interviewers] = await pool.execute(
+    `SELECT u.id, u.first_name, u.last_name, u.email
+     FROM users u
+     JOIN roles r ON r.id = u.role_id
+     WHERE u.organization_id = ? AND u.is_active = 1 AND LOWER(r.name) = 'interviewer'
+     ORDER BY u.first_name, u.last_name`,
+    [orgId],
+  );
+  return { applications, interviewers };
 }
 
 export async function createInterview(data) {
@@ -155,7 +176,7 @@ export async function createInterview(data) {
        (application_id, interview_type, title, scheduled_at, duration_minutes, meeting_url, location, status, created_by)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [data.application_id, data.interview_type, data.title, data.scheduled_at, data.duration_minutes,
-        data.meeting_url, data.location, "SCHEDULED", data.created_by],
+        data.meeting_url ?? null, data.location ?? null, "SCHEDULED", data.created_by],
     );
     for (const userId of data.panel_member_ids) {
       await connection.execute(

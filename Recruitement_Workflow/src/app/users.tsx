@@ -20,6 +20,7 @@ import {
   type User,
 } from '@/services/user.service';
 import { useTheme } from '@/hooks/use-theme';
+import { ManagementSelect } from '@/components/management-select';
 import { getAccountType } from '@/services/token.service';
 import { getManagedOrganizations, type Organization } from '@/services/organizations';
 
@@ -45,7 +46,6 @@ export default function UsersScreen() {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [selectedOrganizationId, setSelectedOrganizationId] = useState<number | null>(null);
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
-  const [showOrganizations, setShowOrganizations] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -204,42 +204,7 @@ export default function UsersScreen() {
       {isPlatformAdmin && (
         <View style={[styles.organizationPicker, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
           <Text style={[styles.organizationLabel, { color: theme.textSecondary }]}>ORGANIZATION</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: showOrganizations }}
-            onPress={() => setShowOrganizations((value) => !value)}
-            style={({ pressed }) => [styles.organizationTrigger, { backgroundColor: theme.background, borderColor: showOrganizations ? theme.primary : theme.border }, pressed && styles.buttonPressed]}
-          >
-            <View style={[styles.organizationMark, { backgroundColor: theme.primaryMuted }]}>
-              <Text style={[styles.organizationMarkText, { color: theme.primary }]}>O</Text>
-            </View>
-            <View style={styles.organizationCopy}>
-              <Text numberOfLines={1} style={[styles.organizationName, { color: theme.text }]}>
-                {organizations.find((org) => org.id === selectedOrganizationId)?.name ?? 'Select organization'}
-              </Text>
-              <Text style={[styles.organizationHint, { color: theme.textSecondary }]}>Manage users and access</Text>
-            </View>
-            <Text style={[styles.organizationChevron, { color: theme.primary }]}>{showOrganizations ? '⌃' : '⌄'}</Text>
-          </Pressable>
-          {showOrganizations && (
-            <View style={[styles.organizationMenu, { borderColor: theme.border }]}>
-              {organizations.map((organization) => {
-                const selected = organization.id === selectedOrganizationId;
-                return (
-                  <Pressable
-                    key={organization.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() => { setSelectedOrganizationId(organization.id); setShowOrganizations(false); }}
-                    style={({ pressed }) => [styles.organizationOption, { backgroundColor: selected ? theme.primaryMuted : 'transparent' }, pressed && styles.buttonPressed]}
-                  >
-                    <Text numberOfLines={1} style={[styles.organizationOptionText, { color: selected ? theme.primary : theme.text }]}>{organization.name}</Text>
-                    {selected && <Text style={[styles.organizationCheck, { color: theme.primary }]}>✓</Text>}
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
+          <ManagementSelect label="Organization" placeholder="Select an organization" value={selectedOrganizationId === null ? '' : String(selectedOrganizationId)} options={organizations.map((organization) => ({ label: organization.name, value: String(organization.id), description: organization.slug }))} onChange={(value) => setSelectedOrganizationId(Number(value))} emptyMessage="No organizations match that search." />
         </View>
       )}
 

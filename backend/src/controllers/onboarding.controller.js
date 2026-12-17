@@ -3,6 +3,7 @@ import {
   createOnboardingService, createOnboardingTaskService,
   completeOnboardingService,
   getOnboardingDashboardService, getOnboardingDocumentFileService, getOnboardingHistoryService, getOnboardingService,
+  getOnboardingOptionsService,
   listCandidateDocumentsService, listCandidateOnboardingService, listCandidateTasksService,
   listOnboardingService, reviewOnboardingDocumentService, updateCandidateTaskService,
   updateOnboardingService, updateOnboardingTaskService, uploadCandidateDocumentService,
@@ -27,6 +28,11 @@ function validate(schema, input, res) {
 
 export async function getOnboardingDashboardController(req, res, next) {
   try { return res.status(200).json({ success: true, data: await getOnboardingDashboardService(req.user) }); }
+  catch (error) { return sendError(error, res, next); }
+}
+
+export async function getOnboardingOptionsController(req, res, next) {
+  try { return res.status(200).json({ success: true, data: await getOnboardingOptionsService(req.user) }); }
   catch (error) { return sendError(error, res, next); }
 }
 

@@ -7,10 +7,11 @@ import { listCandidateOffers } from "../src/repositories/candidate-offer.reposit
 test("management API derives EXPIRED and separates EXPIRED from ISSUED filters at the date boundary", async (t) => {
   const calls = [];
   t.mock.method(pool, "execute", async (sql, values) => {
+    if (/FROM permissions p/.test(sql)) return [[{ id: 2, name: "offer.view", description: "View offers" }], []];
     calls.push({ sql, values });
     return [[{ id: 5, status: "ISSUED", effective_status: "EXPIRED", expiry_date: "2026-06-10" }], []];
   });
-  const user = { organization_id: 7 };
+  const user = { organization_id: 7, role_id: 4 };
   const expired = await listOffersService({ status: "EXPIRED" }, user);
   assert.equal(expired[0].status, "EXPIRED");
   assert.equal("effective_status" in expired[0], false);

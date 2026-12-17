@@ -23,8 +23,21 @@ export async function getPermissionsByRoleId(
        ON orp.permission_id = p.id
      WHERE orp.organization_id = ?
        AND orp.role_id = ?
-     ORDER BY p.name ASC`,
-    [organizationId, roleId]
+     UNION ALL
+     SELECT NULL AS id, 'offer.approve' AS name, 'Approve or reject candidate offers' AS description
+     FROM organization_roles available
+     INNER JOIN roles r ON r.id = available.role_id
+     WHERE available.organization_id = ? AND available.role_id = ?
+       AND LOWER(TRIM(r.name)) LIKE '%hiring manager%'
+       AND NOT EXISTS (
+         SELECT 1 FROM permissions p
+         INNER JOIN organization_role_permissions orp ON orp.permission_id = p.id
+         WHERE p.name = 'offer.approve'
+           AND orp.organization_id = available.organization_id
+           AND orp.role_id = available.role_id
+       )
+     ORDER BY name ASC`,
+    [organizationId, roleId, organizationId, roleId]
   );
 
   return rows;
@@ -75,25 +88,27 @@ export async function replaceRolePermissions(
       throw error;
     }
 
-    // Validate permission IDs
+    // Only globally defined permissions may be granted. Add selected permissions
+    // to this organization's availability so newer permissions work for existing orgs.
     if (permissionIds.length > 0) {
       const placeholders = permissionIds.map(() => "?").join(", ");
 
       const [permissions] = await connection.execute(
-        `SELECT permission_id
-         FROM organization_permissions
-         WHERE organization_id = ?
-           AND permission_id IN (${placeholders})`,
-        [organizationId, ...permissionIds]
+        `SELECT id FROM permissions WHERE id IN (${placeholders})`,
+        permissionIds
       );
 
       if (permissions.length !== permissionIds.length) {
-        const error = new Error(
-          "One or more permissions are invalid or unavailable to this organization"
-        );
+        const error = new Error("One or more permissions are invalid or unavailable to this organization");
         error.statusCode = 400;
         throw error;
       }
+
+      await connection.execute(
+        `INSERT IGNORE INTO organization_permissions (organization_id, permission_id)
+         SELECT ?, id FROM permissions WHERE id IN (${placeholders})`,
+        [organizationId, ...permissionIds]
+      );
     }
 
     // Delete only this organization's role permissions

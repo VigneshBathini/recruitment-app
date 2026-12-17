@@ -27,11 +27,22 @@ export default function RootLayout() {
     let mounted = true;
 
     async function initializeAuth() {
+  if (pathname === '/login') setAuthChecked(false);
   try {
     const token = await getToken();
     const accountType = await getAccountType();
 
     if (!mounted) return;
+
+    if (token && accountType && pathname === '/login') {
+      if (accountType === 'platform_admin') {
+        router.replace('/platform-admin');
+      } else {
+        const organization = await getCurrentOrganizationUser();
+        if (mounted) router.replace(getLandingRoute(organization.role_name, accountType) as never);
+      }
+      return;
+    }
 
     if ((!token || !accountType) && !pathname.startsWith('/candidate-')) {
       router.replace('/login');

@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   completeOnboardingController, createOnboardingController, createOnboardingTaskController,
   getOnboardingController, getOnboardingDashboardController, getOnboardingHistoryController,
+  getOnboardingOptionsController,
   getOnboardingDocumentFileController, listOnboardingController,
   listOnboardingTasksController, reviewOnboardingDocumentController,
   updateOnboardingController, updateOnboardingTaskController,
@@ -19,6 +20,7 @@ router.use((req, res, next) => {
 });
 
 router.get("/dashboard", authorizeManagementPermission(["onboarding.view", "onboarding.manage", "onboarding.complete"]), getOnboardingDashboardController);
+router.get("/options", authorizeManagementPermission("onboarding.manage"), getOnboardingOptionsController);
 router.get("/", authorizeManagementPermission(["onboarding.view", "onboarding.manage", "onboarding.complete"]), listOnboardingController);
 router.post("/", authorizeManagementPermission("onboarding.manage"), createOnboardingController);
 router.post("/:id/complete", authorizeManagementPermission("onboarding.complete"), completeOnboardingController);

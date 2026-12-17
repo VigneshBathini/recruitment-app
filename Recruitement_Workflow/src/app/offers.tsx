@@ -24,7 +24,6 @@ export default function OffersScreen() {
     try {
       const context = await getCurrentOrganizationUser(); const userPermissions = context.permissions ?? []; setPermissions(userPermissions);
       if (!['offer.view', 'offer.manage', 'offer.approve', 'offer.issue'].some((permission) => userPermissions.includes(permission))) { throw new Error('Your role does not have permission to view offers.'); }
-      if (!userPermissions.includes('offer.view')) { setOffers([]); setError('Offer viewing permission is required to load this list. Ask your organization administrator for offer.view access.'); return; }
       const offerData = await getManagementOffers(); setOffers(offerData);
       if (userPermissions.includes('offer.manage') && userPermissions.includes('application.view')) {
         try { const applications = await getSelectedApplications(); const activeApplicationIds = new Set(offerData.filter((offer) => !['REJECTED'].includes(offer.status)).map((offer) => Number(offer.application_id))); setSelectedCandidates(applications.filter((application) => !activeApplicationIds.has(Number(application.id)))); }

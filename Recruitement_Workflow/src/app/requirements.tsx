@@ -11,7 +11,6 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { Picker } from '@react-native-picker/picker';
 import axios from 'axios';
 import { useFocusEffect, useRouter } from 'expo-router';
 
@@ -20,6 +19,7 @@ import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { reportValidationError } from '@/utils/validation';
+import { ManagementSelect } from '@/components/management-select';
 import { createRequirementSchema } from '@/schemas/requirement';
 import { getCurrentOrganizationUser } from '@/services/auth.service';
 import { getDepartments, type Department } from '@/services/departments';
@@ -446,20 +446,7 @@ export default function RequirementsScreen() {
                   {loadingEditDepartments ? (
                     <ThemedText themeColor="textSecondary">Loading departments…</ThemedText>
                   ) : (
-                    <View style={[styles.editPickerWrap, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-                      <Picker
-                        accessibilityLabel="Department"
-                        selectedValue={editValues.department_id}
-                        onValueChange={(department_id) => setEditValues((current) => current ? { ...current, department_id: String(department_id ?? '') } : current)}
-                        style={[styles.editPicker, { color: theme.text, backgroundColor: theme.backgroundElement }]}>
-                        {!departments.some((department) => String(department.id) === editValues.department_id) ? (
-                          <Picker.Item label={editingRequirement.department_name ?? `Department ${editingRequirement.department_id}`} value={editValues.department_id} color={theme.text} />
-                        ) : null}
-                        {departments.map((department) => (
-                          <Picker.Item key={department.id} label={department.name} value={String(department.id)} color={theme.text} />
-                        ))}
-                      </Picker>
-                    </View>
+                    <ManagementSelect label="Department" value={editValues.department_id} placeholder="Choose a department" options={[...(!departments.some((department) => String(department.id) === editValues.department_id) ? [{ label: editingRequirement.department_name ?? `Department ${editingRequirement.department_id}`, value: editValues.department_id }] : []), ...departments.map((department) => ({ label: department.name, value: String(department.id) }))]} onChange={(department_id) => setEditValues((current) => current ? { ...current, department_id } : current)} emptyMessage="No departments are available. Add one before editing this requirement." />
                   )}
                 </View>
                 <EditField label="Job title" value={editValues.title} onChangeText={(title) => setEditValues((current) => current ? { ...current, title } : current)} theme={theme} />
@@ -471,20 +458,7 @@ export default function RequirementsScreen() {
                 <EditField label="Location" value={editValues.location} onChangeText={(location) => setEditValues((current) => current ? { ...current, location } : current)} theme={theme} />
                 <View style={styles.editField}>
                   <ThemedText type="smallBold">Employment type</ThemedText>
-                  <View style={[styles.editPickerWrap, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-                    <Picker
-                      accessibilityLabel="Employment type"
-                      selectedValue={editValues.employment_type}
-                      onValueChange={(employment_type) => setEditValues((current) => current ? { ...current, employment_type: String(employment_type ?? '') } : current)}
-                      style={[styles.editPicker, { color: theme.text, backgroundColor: theme.backgroundElement }]}>
-                      {!employmentTypes.includes(editValues.employment_type) ? (
-                        <Picker.Item label={editValues.employment_type} value={editValues.employment_type} color={theme.text} />
-                      ) : null}
-                      {employmentTypes.map((employmentType) => (
-                        <Picker.Item key={employmentType} label={employmentType} value={employmentType} color={theme.text} />
-                      ))}
-                    </Picker>
-                  </View>
+                  <ManagementSelect label="Employment type" value={editValues.employment_type} placeholder="Choose employment type" options={[...(!employmentTypes.includes(editValues.employment_type) ? [{ label: editValues.employment_type, value: editValues.employment_type }] : []), ...employmentTypes.map((employmentType) => ({ label: employmentType, value: employmentType }))]} onChange={(employment_type) => setEditValues((current) => current ? { ...current, employment_type } : current)} />
                 </View>
                 <EditField label="Description" value={editValues.description ?? ''} multiline onChangeText={(description) => setEditValues((current) => current ? { ...current, description } : current)} theme={theme} />
               </ScrollView>

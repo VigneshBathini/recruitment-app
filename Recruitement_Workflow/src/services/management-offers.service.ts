@@ -3,7 +3,7 @@ import type { ApplicationPage, ManagedApplication } from '@/services/application
 
 export type ManagementOfferStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'ISSUED' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | string;
 export type OfferAction = { id: number; step_order: number; approver_name?: string | null; action: string; comments?: string | null; action_at?: string | null };
-export type OfferApprovalRequest = { id: number; approval_workflow_id: number; workflow_name?: string; status: string; current_step: number; actions: OfferAction[] };
+export type OfferApprovalRequest = { id: number; approval_workflow_id: number; workflow_name?: string; status: string; current_step: number; current_step_role_id?: number | null; requested_by?: number; actions: OfferAction[] };
 export type ManagementOffer = {
   id: number; organization_id: number; application_id: number; candidate_id: number; job_id: number;
   annual_ctc: string | number; currency: string; employment_type: string; work_location?: string | null;

@@ -15,7 +15,7 @@ const router = Router();
 router.use(authenticateManagementToken);
 
 router.get("/workflows", authorizeManagementPermission("offer.manage"), getOfferWorkflowsController);
-router.get("/", authorizeManagementPermission("offer.view"), listOffersController);
+router.get("/", authorizeManagementPermission(["offer.view", "offer.approve"]), listOffersController);
 router.post("/", authorizeManagementPermission("offer.manage"), createOfferController);
 router.get("/:id", authorizeManagementPermission(["offer.view", "offer.manage", "offer.approve", "offer.issue"]), getOfferController);
 router.patch("/:id", authorizeManagementPermission("offer.manage"), updateOfferController);
